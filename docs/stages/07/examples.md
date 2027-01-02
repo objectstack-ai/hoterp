@@ -1096,6 +1096,29 @@ the line and CHIEF, not the missing supplier.
 
 Rule 351.
 
+### EX-07-291 An administrator who is no approver any more
+
+*Their own documents too* is on. The row above 1,000.00 names BOSS and CHIEF. BOSS also holds *Purchasing* and administers the
+organization. BOSS writes an order for 2,000.00, BEN presses Confirm, and BOSS approves it. Then the position *Approver* is
+taken from BOSS, who stays administrator, and BEN presses Confirm. In a second case ANNA wrote the order. In a third, as the
+first, BOSS keeps the position.
+
+**Answer.** The order is not confirmed: the answer of BOSS no longer counts, and CHIEF is asked. In the second case and in the
+third it is confirmed.
+
+Rule 345.
+
+### EX-07-292 Handed on by whoever wrote it, with the switch on
+
+*Their own documents too* is on. ANNA administers the organization and writes an order for 2,000.00. BEN presses Confirm, and it
+waits for BOSS. ANNA hands the request on to CHIEF, who approves, and BEN presses Confirm. In a second case EVE, who administers
+the organization too and wrote nothing of it, hands it on.
+
+**Answer.** The answer of CHIEF does not count, and BOSS is asked again. In the second case the order is confirmed, with the name
+of CHIEF as approver.
+
+Rule 345.
+
 ## Part 7D: converting an item
 
 Further items: EMPTY (an empty bottle, piece), GLUEB (glue in a bottle, piece, batches, a kilogram = 2 pieces), SECOND (a desk of second quality,

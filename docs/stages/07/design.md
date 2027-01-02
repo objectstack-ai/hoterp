@@ -507,50 +507,51 @@ The states of the four documents stay. Beside them:
      ends the request. It does not come back from the recycle bin then: the platform refuses to restore a document that was deleted while it
      waited, and says to enter it again (rule 25a). An asking button pressed
      again, by anybody, while the request is open is refused, and the refusal names who is asked.
-345. **Who decides.** One of those who were asked approves, and may add words, or rejects and says why; the platform takes no rejection
-     without words. Both are done in the platform's inbox. The first answer counts. Rejected, the document can be changed and the button
-     pressed again. A request for approval that is rejected or taken back changes nothing of an approval given before it: the document as it
-     was approved then still goes on without a question. Whoever *wrote* a document is who created it, for a draft that the app made who
-     pressed the button that made it, and everybody who has changed it or one of its lines since it last went on; the hook that guards a
-     draft keeps them in *changed by*. An approver of the row that counts, active and still *Approver*, who presses the asking button on a
-     document that others wrote and that does not wait approves it by that: it goes on at once, and the button keeps it as *what was
-     approved*, with their name and the time, without a request. The press approves what the page showed: the window names the
-     total with tax and its currency, or the number of lines of a request or a movement, as the page had them. Such a press, of
-     Confirm, Submit and Post alike, is refused as *just changed*, and asks to read the document again, when its *last changed*
-     is not the one the page had, whatever moved it, also with the same total. So it is when the total with tax as Confirm would
-     set it, in the order's currency, is not the one the window names; the draft then keeps tax rates, tax and total as Confirm
-     works them out, and that makes nobody a writer, and moves *last changed* like any other write. A
-     press that would approve nothing is not refused for this. The answer names what was approved;
-     on a purchase order it also names the lines without a price, the first ten of them, because the total leaves them out (rule
-     342). A press that would approve the document and does not say what the page showed, as on several documents ticked in a
-     list, or over the API without the values that the window carries, approves nothing: the document stays as it is, and the
-     answer names it and says to open it and press there; pressed on its page, it asks to read the page again. A press that would approve
-     nothing is not held to what a page showed:
-     from a list or over the
-     API it goes on, asks or is refused as from a page (rules 343, 344 and 349). While an approval holds by rule 346 or 347,
-     pressing approves nothing new:
-     the document goes on with the approval it has. While *their own documents too* is on in Settings, an approver of the row that counts is
-     taken as if somebody else had written the document: by pressing they approve it, and when somebody else presses they are asked and
-     their answer counts. In every other case whoever wrote the document and whoever asks do not decide it. They are not asked; if nobody is
-     left, the button is refused and says that the row needs another approver. When a request reaches one of the two all the same, handed on
-     or as a substitute, their answer does not count. Neither does the answer of somebody who is no *Approver*. The next press says so and
-     asks again; the document then has no approval, an older one included. This is read at every press, as things are then. An approval
-     counts only as long as whoever gave it is active, still holds *Approver* or administers the organization, and has not become a writer
-     of the document, unless they were an approver of the row that counted and *their own documents too* was on. Both are read as they were
-     when the button approved it or asked for it, and kept with the approval, so nothing changes for it when the switch is turned off later,
-     or when another row counts by now because an exchange rate has moved. Who is in the row is
-     not read again (rule 350), and what went
-     on still counts (rule 347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who
-     is away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds *Approver*, and the
-     answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of
-     the organization, who can also decide any request, and hand on one that they were not asked about, unless they wrote the
-     document or asked for it, so that it does not lie while somebody is away; the platform does not stop those two, so when
-     they handed it on as administrator no answer counts: the next press says so and asks anew, as when a request reached one of
-     the two; whether the answer of whoever gets it
-     counts is read as for everybody. An administrator's own answer
-     counts without the position
-     *Approver*, but not on a document that they
-     wrote. That is a role of the platform and not the position *HotERP Administrator*.
+345. **Who decides.** One of those who were asked approves, and may add words, or rejects and says why; the platform
+     takes no rejection without words. Both are done in the platform's inbox. The first answer counts. Rejected, the
+     document can be changed and the button pressed again. A request for approval that is rejected or taken back changes
+     nothing of an approval given before it: the document as it was approved then still goes on without a question.
+     Whoever *wrote* a document is who created it, for a draft that the app made who pressed the button that made it,
+     and everybody who has changed it or one of its lines since it last went on; the hook that guards a draft keeps them
+     in *changed by*. An approver of the row that counts, active and still *Approver*, who presses the asking button on
+     a document that others wrote and that does not wait approves it by that: it goes on at once, and the button keeps
+     it as *what was approved*, with their name and the time, without a request. The press approves what the page
+     showed: the window names the total with tax and its currency, or the number of lines of a request or a movement, as
+     the page had them. Such a press, of Confirm, Submit and Post alike, is refused as *just changed*, and asks to read
+     the document again, when its *last changed* is not the one the page had, whatever moved it, also with the same
+     total. So it is when the total with tax as Confirm would set it, in the order's currency, is not the one the window
+     names; the draft then keeps tax rates, tax and total as Confirm works them out, and that makes nobody a writer, and
+     moves *last changed* like any other write. A press that would approve nothing is not refused for this. The answer
+     names what was approved; on a purchase order it also names the lines without a price, the first ten of them,
+     because the total leaves them out (rule 342). A press that would approve the document and does not say what the
+     page showed, as on several documents ticked in a list, or over the API without the values that the window carries,
+     approves nothing: the document stays as it is, and the answer names it and says to open it and press there; pressed
+     on its page, it asks to read the page again. A press that would approve nothing is not held to what a page showed:
+     from a list or over the API it goes on, asks or is refused as from a page (rules 343, 344 and 349). While an
+     approval holds by rule 346 or 347, pressing approves nothing new: the document goes on with the approval it has.
+     While *their own documents too* is on in Settings, an approver of the row that counts is taken as if somebody else
+     had written the document: by pressing they approve it, and when somebody else presses they are asked and their
+     answer counts. In every other case whoever wrote the document and whoever asks do not decide it. They are not
+     asked; if nobody is left, the button is refused and says that the row needs another approver. When a request
+     reaches one of the two all the same, handed on or as a substitute, their answer does not count. Neither does the
+     answer of somebody who is no *Approver*. The next press says so and asks again; the document then has no approval,
+     an older one included. This is read at every press, as things are then. An approval counts only as long as whoever
+     gave it is active, still holds *Approver* or administers the organization, and has not become a writer of the
+     document, unless they still hold *Approver*, were an approver of the row that counted, and *their own documents
+     too* was on. The last two are read as they were when the button approved it or asked for it, and kept with the
+     approval, so nothing changes for it when the switch is turned off later, or when another row counts by now because
+     an exchange rate has moved. Who is in the row is not read again (rule 350), and what went on still counts (rule
+     347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who is
+     away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds
+     *Approver*, and the answer of the button says when the person who is asked now cannot decide. Where the platform
+     finds nobody it asks the administrators of the organization, who can also decide any request, and hand on one that
+     they were not asked about, unless they wrote the document or asked for it, so that it does not lie while somebody
+     is away; the platform does not stop those two, so when they handed it on as administrator no answer counts, also
+     while *their own documents too* is on: the next press says so and asks anew, as when a request reached one of the
+     two; whether the answer of whoever gets it counts is read as for everybody. An administrator's own answer counts
+     without the position *Approver*, but not on a document that they wrote, also while *their own documents too* is on:
+     the switch is for whoever holds *Approver* when the button reads it. That is a role of the platform and not the
+     position *HotERP Administrator*.
 346. **What an approval covers.** It covers the document as it was last approved, or less of it. It holds as long as all of this is so:
 
      | On | What has to be |
