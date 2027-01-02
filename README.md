@@ -2,20 +2,20 @@
   <img src="assets/icon.svg" alt="HotERP" width="96" height="96"/>
 </p>
 
-# HotERP
+# HotERP <sup>Preview</sup>
 
 **An open-source ERP for small and mid-size manufacturers and traders who run on spreadsheets today.**
 
 > **This is a preview version.** HotERP is still being developed. Try it, but do not run your business on it before
 > it has passed its final acceptance: nobody promises until then that your data survives an update.
 
-You host it yourself, on PostgreSQL. The whole application is readable definitions, so you, or your AI agent, can change it.
+You host it yourself, on PostgreSQL. The full source is open, so you, or your AI agent, can change it.
 
 [![CI](https://github.com/objectstack-ai/hoterp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/objectstack-ai/hoterp/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](LICENSE)
 [![Built on ObjectStack](https://img.shields.io/badge/built%20on-ObjectStack-orange.svg)](https://github.com/objectstack-ai/objectstack)
 
-[What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
+[What works today](#what-works-today) · [Why ObjectStack](#what-you-get-from-objectstack) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
 
 ![The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them.](docs/images/on-hand.png)
 
@@ -73,6 +73,24 @@ It works the same on a phone:
 - **The answers came before the code.** The [worked examples](docs/stages/01/examples.md) were calculated twice, independently, and the
   tests hold the app to them. A second model of the ledger, which shares no code with the app, must agree with it on random stories of
   receipts, issues, transfers, counts and reversals.
+
+## What you get from ObjectStack
+
+HotERP is built on [ObjectStack](https://github.com/objectstack-ai/objectstack), an open-source platform for business software. That gives you:
+
+- **An ERP that fits your company.** An administrator adds a field in the running system, without a developer. It is kept apart from HotERP's own
+  files, so an update does not overwrite it. For other screens, rules and documents you, or your coding agent, [change the source](#change-it).
+- **Your AI assistant, at work in it.** Connect the one you already use. It signs in as you, sees what you may see, looks things up and prepares drafts.
+  It cannot post or approve: [you do that yourself](#work-with-your-ai-agent).
+- **Rules that hold for everybody.** What each position may see and do is checked on the server, for people and AI assistants alike, and not only hidden on the
+  screen. Large payments can wait for an approval.
+- **A system that is yours.** It runs on your own server, and your data is in your own PostgreSQL.
+
+Asked to move 4 oak chairs to the Shop, an assistant prepared this transfer. Asked to post it too, it was refused: a person presses **Post**.
+
+![The transfer that the assistant prepared, as a draft: 4 oak chairs from the Main Warehouse to the Shop, with the button Post.](docs/images/agent-draft.png)
+
+What makes it an ERP, such as posting stock, working out costs and planning, is HotERP's own code, and open too.
 
 ## Try it
 
