@@ -250,8 +250,7 @@ const REFUSALS: Translated = {
   COUNTED_ELSEWHERE: {
     message: '第 {{line}} 行是在 {{counted_in}} 盘点的，而 {{document}} 现在盘点的是 {{warehouse}}。把 {{document}} 的仓库改回 {{counted_in}} 后才能恢复这一行。',
     reasons: {
-      deleted: { message: '{{document}} 第 {{line}} 行盘点时的仓库已删除，不能恢复这一行。请重新盘点。' },
-      unknown: { message: '没有记录 {{document}} 第 {{line}} 行是在哪个仓库盘点的，不能恢复。请重新盘点。' },
+      unknown: { message: '{{document}} 第 {{line}} 行盘点时的仓库已删除，或没有记录是哪个仓库，不能恢复这一行。请重新盘点。' },
     },
   },
   WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。', reasons: { shelf: { message: '{{document}} 已填写盘点数量，不能更换货架。请为另一个货架新建盘点单。' } } },

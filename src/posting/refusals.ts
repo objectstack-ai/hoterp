@@ -495,8 +495,7 @@ const REFUSALS = {
     status: 409,
     params: ['document', 'line', 'warehouse', 'counted_in'],
     reasons: {
-      deleted: { message: 'The warehouse in which line {{line}} of {{document}} was counted has been deleted, so the line does not come back. Count it again.' },
-      unknown: { message: 'Nothing says in which warehouse line {{line}} of {{document}} was counted, so it does not come back. Count it again.' },
+      unknown: { message: 'The warehouse in which line {{line}} of {{document}} was counted has been deleted, or nothing says which it was, so the line does not come back. Count it again.' },
     },
   },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },
