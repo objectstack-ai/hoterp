@@ -6,7 +6,7 @@ import { countingActs } from '../../counts/acts';
 import { day, type Role } from '../../fixtures/stock-company';
 import type { Answer } from '../../kit/app';
 import { stockroom, type openStockroom, type Stockroom } from '../../movements/stockroom';
-import { ACTS, expectSameStock, refusedWith, type Acts, type Costs, type Meanwhile, type Quality, type Stage, type Trade } from '../../movements/storyteller';
+import { ACTS, expectSameStock, NO_COUNTS, refusedWith, type Acts, type Costs, type Meanwhile, type Quality, type Stage, type Trade } from '../../movements/storyteller';
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model, type Report } from '../../oracle/model';
 import { expectSameProductCosts } from '../../costs/product-cost-acts';
@@ -15,6 +15,7 @@ import { blockingBetween, blockOrUnblock } from '../../quality/blocking';
 import { planIdOf } from '../../quality/story-acts';
 import { finishingBetween, type Finishing } from '../../quality/workshop/finishing';
 import { reverse } from '../../reverse/reversing';
+import { ALL_ON_SHELVES } from '../../shelves/all-on-shelves';
 import { reserveAhead } from '../../orders/reserving/settings';
 import { shareOut } from '../../orders/reserving/share-out';
 import { linksTo, workOrders } from '../../orders/storyteller';
@@ -124,6 +125,12 @@ const followOrder = async (name: string, { do: does, by }: MakingStep, shop: Sho
   await (await follow('erp_work_order_material', await room.materials(work_order), 'line_number', lines))();
   await deleteSteps(); // after the materials, which name them
   await room.write('erp_work_order', { id: work_order, last_line_number: Math.max(0, ...materials.map(({ line }) => line)) });
+};
+
+/** Goods to be counted again as the app names them: `GLUE (L1) @ MAIN A1` after a movement, `GLUE (L1, A1)` on a count. */
+const goodsAt = ({ item, batch, warehouse, shelf }: { item: string; batch: string | null; warehouse?: string; shelf?: string }) => {
+  const inside = [batch, warehouse ? null : shelf].filter(Boolean);
+  return item + (inside.length ? ` (${inside.join(', ')})` : '') + (warehouse ? ` @ ${warehouse}${shelf ? ` ${shelf}` : ''}` : '');
 };
 
 const REPORT = 'erp_production_report';
@@ -409,7 +416,7 @@ const expectSameBatches = async ({ room, batchInApp }: Shop, { making }: Model, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, backTooEarly = false, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, costs, productCosts = false, outsideCosts = false, tale, meanwhile, ahead = null }: {
+  { seeds, length, kinds = {}, making, backTooEarly = false, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, costs, productCosts = false, outsideCosts = false, tale, meanwhile, ahead = null, shelves }: {
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade;
     /** Reversals of issues are asked for too that would leave a day with more back than had left. */
     backTooEarly?: boolean;
@@ -431,6 +438,8 @@ export const tellMakingStories = (
     meanwhile?: Meanwhile;
     /** Stock is reserved at most so many days ahead. */
     ahead?: number | null;
+    /** A story that says of every line on which shelf (test/shelves/story-acts.ts): how it is told, what is left out of it, and what is the same after every step. */
+    shelves?: { tell: (options: { seed: number; today: string; length: number }) => unknown[]; skip: (step: { do: string }, stage: Stage, model: Model) => boolean; begin: () => void; same: (stage: Stage, model: Model) => Promise<void> };
   },
 ) => describe(title, () => {
   const today = day();
@@ -543,11 +552,12 @@ export const tellMakingStories = (
     };
     const switches = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, making.includes(kind)]));
     const posted: Record<string, number> = {};
-    const steps = (tale?.steps({ seed, today, length }) ?? story({
-      seed, today, length, kinds, making: { ...switches, ...(backTooEarly && { 'back too early': true }) }, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
+    shelves?.begin();
+    const steps = (shelves ? shelves.tell({ seed, today, length }) : tale?.steps({ seed, today, length }) ?? story({
+      seed, today, length, kinds: { ...kinds, ...(ALL_ON_SHELVES ? NO_COUNTS : {}) }, making: { ...switches, ...(backTooEarly && { 'back too early': true }) }, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
       quality: quality?.switches ?? false, money: trade?.money ?? false, costs: costs?.switches ?? false, productCosts,
     })) as AnyStep[];
-    const inspected = quality && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
+    const inspected = quality && !shelves && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
     /** Numbers of the orders that were accepted out of a plan, the lowest first: the story knows nothing of them. */
     const accepted: number[] = [];
@@ -579,7 +589,7 @@ export const tellMakingStories = (
       const name = `step ${i}, ${JSON.stringify(step)}`;
       const act = (stock[step.do as Step['do']] ?? MAKING_ACTS[step.do as MakingStep['do']]) as ((step: AnyStep, shop: Shop | Stage) => Promise<Did>) | undefined;
       const follows = step.do === 'save work order' ? step.order.id : step.do === 'load bill' ? step.order : undefined;
-      if (trade?.skip?.(step as Step, stage, model)) {
+      if (shelves?.skip(step, stage, model) || trade?.skip?.(step as Step, stage, model)) {
         moments.push(Date.now());
         vi.setSystemTime(Date.now() + 1000);
         continue;
@@ -601,7 +611,7 @@ export const tellMakingStories = (
         expect(did.ok, `${name}: ${did.answer?.message ?? ''} The second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
         const names = making.includes('reports') ? await learnBatches() : new Map<string, string>();
         const again = did.again?.split(', ').map((goods) => goods.replace(/ \(SC-\d+\)$/, '').replace(/\((WO-\d+)\)/, (all, number) => (names.has(number) ? `(${names.get(number)})` : all))).sort() ?? [];
-        const named = expected.ok ? (expected.again ?? []).map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` @ ${warehouse}` : '')).sort() : [];
+        const named = expected.ok ? (expected.again ?? []).map(({ item, batch, warehouse, shelf }) => goodsAt({ item, batch, warehouse, shelf: shelf && model.shelves.shelf(shelf).code })).sort() : [];
         expect(again, name).toEqual(named);
         try {
           await nameDrafts(step, shop, did, expected, model);
@@ -610,6 +620,7 @@ export const tellMakingStories = (
           if (did.ok && (trade || step.do in MAKING_ACTS || (step.do as string) === 'share out')) await expectSameWork(shop, stage, model);
           if (did.ok) await trade?.same(stage, model);
           if (did.ok) await quality?.same(stage, model);
+          if (did.ok) await shelves?.same(stage, model);
           if (did.ok && (step.do as string) === 'close accounts') costs?.closed?.(stage, model);
           if (costs && (step.do as string) === 'value') await costs.valued(stage, model);
           if (productCosts && (step.do as string) === 'value') await expectSameProductCosts(shop, model, outsideCosts);
@@ -630,7 +641,8 @@ export const tellMakingStories = (
       }
       vi.setSystemTime(Date.now() + 1000);
     }
-    await expectSameStock(store as Stage['room'], model, shop.documents);
+    if (!shelves) await expectSameStock(store as Stage['room'], model, shop.documents);
+    else await store.addsUp();
     await expectSameBatches(shop, model, places, mayBeEmpty);
     await room.workAddsUp();
     if (costs) {
@@ -640,8 +652,8 @@ export const tellMakingStories = (
       if (productCosts) await expectSameProductCosts(shop, model, outsideCosts);
     }
     if (process.env.STORIES) console.log(seed, posted);
-    // The seeds that always run were chosen for their many issues and reports. Another one may tell mostly of other things.
+    // The seeds that always run were chosen for their many issues and reports. Another one may tell mostly of other things, and so may one without its counts.
     const work = ['post material issue', 'post report', 'report work', ...Object.keys(makeMissing?.acts ?? {})].reduce((sum, what) => sum + (posted[what] ?? 0), 0);
-    if (seeds.includes(seed)) expect(work, JSON.stringify(posted)).toBeGreaterThan(5);
+    if (seeds.includes(seed) && !shelves && !ALL_ON_SHELVES) expect(work, JSON.stringify(posted)).toBeGreaterThan(5);
   }, 600_000);
 });

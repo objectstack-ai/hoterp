@@ -3,9 +3,11 @@ import { CORRECTIONS as CORRECTING } from '../../objects/stock-reasons.js';
 import type { Ctx, Row } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { newestClosing } from '../newest-closing.js';
+import { isOnlyMoved } from '../only-moved.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
-import { byId, inChunks } from '../records.js';
-import { refuseAll } from '../refusals.js';
+import { allOf, byId, compare, inChunks } from '../records.js';
+import { refuseAll, type Finding } from '../refusals.js';
+import { inWalkingOrder, useShelves } from '../shelves/shelves.js';
 import { blockersOf } from './blockers.js';
 import { namesOf } from './names.js';
 import { freeIn, placeOf, refuseReserved, type Place, type Release } from './reserved.js';
@@ -35,7 +37,7 @@ import { freeIn, placeOf, refuseReserved, type Place, type Release } from './res
 
 /**
  * A place whose reservations are to stay as they are until the transaction ends (docs/stages/02/design.md, *Order of writes*). The lock is the
- * balance row without batch: of an item without batches the stock itself, of one with batches a row that always stays at zero and that is shown,
+ * balance row without batch and shelf: of an item without batches what is not on a shelf, of one with batches a row that always stays at zero and that is shown,
  * loaded and counted nowhere.
  */
 export interface Lock extends Place {
@@ -43,7 +45,8 @@ export interface Lock extends Place {
   unit: string;
 }
 
-export type Overtaken = Pick<PostingRow, 'item' | 'warehouse' | 'batch'> & { last_stocktake: string };
+/** A balance that is to be counted again, with the count that asked for it. */
+export type Overtaken = Pick<PostingRow, 'item' | 'warehouse' | 'batch' | 'shelf'> & { last_stocktake: string };
 
 export interface Posting {
   /** The day it is where the company is, YYYY-MM-DD. */
@@ -85,6 +88,7 @@ export interface Shortage {
   item: string;
   warehouse: string;
   batch: string | null;
+  shelf: string | null;
   /** What the document takes out in all of what may be used there, and what is on hand. */
   asked: number;
   on_hand: number;
@@ -100,6 +104,8 @@ export interface PostingRow {
   warehouse: string;
   /** Null for an item that is not kept in batches. */
   batch: string | null;
+  /** Null or left out: not on a shelf. With `up_to` left out: it is taken from every shelf of the warehouse, in walking order. */
+  shelf?: string | null;
   /**
    * In the base unit and in the item's decimals: above zero comes in, below zero goes out. Zero writes the balance as it is and no ledger
    * row, so that nobody else changes it before this document is posted: a count needs that for a line without a difference.
@@ -168,6 +174,7 @@ export interface PostedBalance {
   item: string;
   warehouse: string;
   batch: string | null;
+  shelf: string | null;
   /** What was on hand before this posting, and after it. */
   before: number;
   after: number;
@@ -183,6 +190,7 @@ interface Change {
   item: string;
   warehouse: string;
   batch: string | null;
+  shelf?: string | null;
   unit: string;
   date?: string;
   reverses?: PostingRow['reverses'];
@@ -194,6 +202,8 @@ interface Change {
   holds: number;
   /** A row that is written so that nobody else changes it. */
   lock?: boolean;
+  /** The row that a row with `up_to` holds, whatever shelf it takes from. When nothing is taken from it itself, it is written as a lock is. */
+  of_up_to?: boolean;
   /** How much of `change` rows with `up_to` take. */
   taking?: number;
 }
@@ -202,7 +212,7 @@ type Changes = Map<string, Change>;
 const READ = ['item_code', 'on_hand', 'waiting', 'held', 'last_counted_at', 'last_stocktake', 'count_again_since'] as const;
 type Balance = Pick<AppRecord<'erp_stock_balance'>, (typeof READ)[number]>;
 type Target = Change & Balance & { id: string };
-type Written = Omit<Target, 'waiting' | 'held'> & { before: number; after: number; waiting: number; held: number; overtaken: boolean };
+type Written = Omit<Target, 'waiting' | 'held'> & { before: number; after: number; waiting: number; held: number; overtaken: boolean; asked_by?: string | null };
 /** A change that cannot be, with what was on hand before it and how much of that waits or is held. */
 type Short = Change & { before: number; waiting: number; held: number };
 /** The first day that would end below zero, and with what. */
@@ -222,7 +232,11 @@ export const refuseFuture = (date: string, today: string): void => {
   if (date > today) throw { code: 'DATE_IN_FUTURE', params: { date, today } };
 };
 
-export const balanceKey = (row: { item: string; warehouse: string; batch?: string | null }) => row.item + '|' + row.warehouse + '|' + (row.batch || '-');
+export const balanceKey = (row: { item: string; warehouse: string; batch?: string | null; shelf?: string | null }) => row.item + '|' + row.warehouse + '|' + batchKey(row);
+/** The same without the shelf, for what looks at an item, warehouse and batch wherever they lie: rules 388 and 390 of docs/stages/07/design.md. */
+export const groupKey = ({ item, warehouse, batch }: { item: string; warehouse: string; batch?: string | null }) => balanceKey({ item, warehouse, batch });
+/** The text `batch_key` of the row. */
+const batchKey = ({ batch, shelf }: { batch?: string | null; shelf?: string | null }) => (batch || '-') + (shelf ? '|' + shelf : '');
 
 /**
  * One change for each balance row, and one of zero for each lock row that
@@ -234,21 +248,21 @@ export const changesOf = (rows: RowToChange[], locks: Lock[] = []) => {
   const changes: Changes = new Map();
   for (const row of rows.filter(({ up_to }) => !up_to)) {
     const key = balanceKey(row);
-    const { item, warehouse, batch, unit, date, reverses, counted_at, source } = row;
-    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: batch || null, unit, date, reverses, counted_at, count: counted_at && source?.record, change: 0, waits: 0, holds: 0 });
+    const { item, warehouse, batch, shelf, unit, date, reverses, counted_at, source } = row;
+    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: batch || null, shelf: shelf || null, unit, date, reverses, counted_at, count: counted_at && source?.record, change: 0, waits: 0, holds: 0 });
     const sum = changes.get(key)!;
     sum.change += whole(row.quantity);
     sum.waits += whole(row.waiting || 0);
     sum.holds += whole(row.held || 0);
   }
-  for (const { item, warehouse, unit } of [...locks, ...[...changes.values()].filter(({ batch, change }) => batch && change < 0)]) {
+  for (const { item, warehouse, unit } of [...locks, ...[...changes.values()].filter(({ batch, shelf, change }) => (batch || shelf) && change < 0)]) {
     const key = balanceKey({ item, warehouse });
     if (!changes.has(key)) changes.set(key, { item, warehouse, batch: null, unit, change: 0, waits: 0, holds: 0, lock: true });
   }
   // Without `lock`: where nothing was ever on hand there is no balance row, and nothing to take.
   for (const { item, warehouse, unit } of rows.filter(({ up_to }) => up_to)) {
     const key = balanceKey({ item, warehouse });
-    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: null, unit, change: 0, waits: 0, holds: 0 });
+    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: null, unit, change: 0, waits: 0, holds: 0, of_up_to: true });
   }
   return changes;
 };
@@ -258,27 +272,34 @@ const usableChange = ({ change, waits, holds }: Change) => change - waits - hold
 
 const asRead = (balance: Partial<Balance>) => Object.fromEntries(READ.map((field) => [field, balance[field] ?? null])) as Balance;
 
-export const balancesOf = async (ctx: Ctx, changes: Map<string, { item: string; warehouse: string; batch: string | null }>) => {
+type Keyed = { item: string; warehouse: string; batch: string | null; shelf?: string | null };
+export const balancesOf = async (ctx: Ctx, changes: Map<string, Keyed>) => {
   const found = new Map<string, AppRecord<'erp_stock_balance'>>();
-  for (const some of inChunks([...changes.values()], 100)) {
+  const read = async (some: Keyed[]): Promise<void> => {
     const oneOf = (values: string[]) => ({ $in: [...new Set(values)] });
     const balances = await ctx.api.object('erp_stock_balance').find({
       where: {
         item: oneOf(some.map((row) => row.item)),
         warehouse: oneOf(some.map((row) => row.warehouse)),
-        batch_key: oneOf(some.map((row) => row.batch || '-')),
+        batch_key: oneOf(some.map(batchKey)),
       },
-      fields: ['id', 'item', 'warehouse', 'batch', ...READ],
-      limit: 1000, // a batch is of one item, so at most these 100 in every warehouse of the document, and there are two
+      fields: ['id', 'item', 'warehouse', 'batch', 'shelf', ...READ],
+      limit: 1000,
     });
+    // A shelf has many items, so more may match than was asked for. Then in halves.
+    if (balances.length === 1000 && some.length > 1) {
+      await read(some.slice(0, some.length >> 1));
+      return read(some.slice(some.length >> 1));
+    }
     for (const balance of balances) found.set(balanceKey(balance), balance);
-  }
+  };
+  for (const some of inChunks([...changes.values()], 100)) await read(some);
   return found;
 };
 
-const newBalances = async (ctx: Ctx, rows: Pick<Change, 'item' | 'warehouse' | 'batch' | 'unit'>[]) => {
+const newBalances = async (ctx: Ctx, rows: Pick<Change, 'item' | 'warehouse' | 'batch' | 'shelf' | 'unit'>[]) => {
   const items = await byId(ctx, 'erp_item', rows.map((row) => row.item), ['code']);
-  return rows.map(({ item, warehouse, batch, unit }) => ({ item, item_code: items.get(item)!.code, warehouse, batch, unit, on_hand: 0, waiting: 0, held: 0 }));
+  return rows.map(({ item, warehouse, batch, shelf, unit }) => ({ item, item_code: items.get(item)!.code, warehouse, batch, shelf: shelf || null, unit, on_hand: 0, waiting: 0, held: 0 }));
 };
 
 /**
@@ -288,7 +309,7 @@ const newBalances = async (ctx: Ctx, rows: Pick<Change, 'item' | 'warehouse' | '
  */
 export const createMissingBalances = async (ctx: Ctx, rows: PostingRow[], locks: Lock[] = []): Promise<void> => {
   const Balance = ctx.api.object('erp_stock_balance');
-  const batches = rows.filter(({ batch }) => batch);
+  const batches = rows.filter(({ batch, shelf }) => batch || shelf);
   const wanted = new Map([...changesOf(rows, [...locks, ...batches])].filter(([, { change, counted_at, lock }]) => change > 0 || counted_at || lock));
   const found = await balancesOf(ctx, wanted);
   const missing = await newBalances(ctx, [...wanted].filter(([key]) => !found.has(key)).map(([, row]) => row));
@@ -308,25 +329,44 @@ export const createMissingBalances = async (ctx: Ctx, rows: PostingRow[], locks:
   }
 };
 
+/** Rule 383 of docs/stages/07/design.md: where else in the warehouse these goods lie, and how much of it may be used there. */
+const elsewhereOf = async (ctx: Ctx, { item, warehouse, batch, shelf }: Change, decimals: number) => {
+  const balances = (await allOf(ctx, 'erp_stock_balance', { item, warehouse, batch, on_hand: { $gt: 0 } }, ['shelf', 'on_hand', 'waiting', 'held'])).flatMap((balance) => {
+    const usable = whole(balance.on_hand) - whole(balance.waiting) - whole(balance.held);
+    return usable > 0 && (balance.shelf || null) !== (shelf || null) ? [{ shelf: balance.shelf || '', usable }] : [];
+  });
+  if (!balances.length) return null;
+  const shelves = await byId(ctx, 'erp_shelf', balances.map((one) => one.shelf), ['code', 'place']);
+  const places = balances.filter((one) => one.shelf).sort((a, b) => compare(shelves.get(a.shelf)!.place!, shelves.get(b.shelf)!.place!)).map((one) => shelves.get(one.shelf)!.code + ' (' + inDecimals(one.usable, decimals) + ')');
+  const loose = balances.find((one) => !one.shelf);
+  return {
+    reason: !loose ? 'elsewhere' : places.length ? 'elsewhere_and_loose' : 'loose',
+    params: { ...(places.length ? { shelves: [...places.slice(0, 10), ...(places.length > 10 ? ['…'] : [])].join(', ') } : {}), ...(loose ? { loose: inDecimals(loose.usable, decimals) } : {}) },
+  };
+};
+
 const refuseShort = async <S extends Change>(
-  ctx: Ctx, shortages: S[], code: string, paramsOf: (row: S, decimals: number) => Record<string, string>, blockedOf: (row: S) => string = () => '',
+  ctx: Ctx, shortages: S[], code: string, paramsOf: (row: S, decimals: number) => Record<string, string>, blockedOf?: (row: S) => string,
 ): Promise<never> => {
-  const names = await namesOf(ctx, shortages);
-  const reasonOf = (batch: string | undefined, blocked: string) => (blocked ? blocked + (batch ? '_batch' : '') : batch ? 'batch' : 'item');
-  return refuseAll(code, names.map(({ decimals, ...name }, i) => ({ reason: reasonOf(name.batch, blockedOf(shortages[i])), params: { ...name, ...paramsOf(shortages[i], decimals) } })));
+  // What is short on a day is short in the whole warehouse, whatever the shelf.
+  const names = await namesOf(ctx, blockedOf ? shortages : shortages.map((row) => ({ ...row, shelf: null })));
+  const found: Finding[] = [];
+  let named = 0;
+  for (const [i, { decimals, ...name }] of names.entries()) {
+    const row = shortages[i];
+    // The first five are named, so where else their goods lie is looked up for no more.
+    const elsewhere = blockedOf && i < 5 ? await elsewhereOf(ctx, row, decimals) : null;
+    const reason = blockedOf?.(row) || (elsewhere && !row.shelf ? 'not_on_a_shelf' : name.batch ? '' : 'item');
+    found.push({ reason: reason + (name.batch && reason ? '_batch' : name.batch ? 'batch' : ''), params: { ...name, ...paramsOf(row, decimals) } });
+    if (elsewhere) found.push({ reason: elsewhere.reason, params: { item: name.item, ...elsewhere.params } });
+    if (i < 5) named = found.length;
+  }
+  return refuseAll(code, found, {}, found[0].reason, Math.max(named, 5));
 };
 
 export const stockBusy = async (ctx: Ctx, row: Change) => {
   const [{ item, warehouse }] = await namesOf(ctx, [row]);
   return { code: 'STOCK_BUSY', params: { item, warehouse } };
-};
-
-/** Rule 22a: may what this posting takes or brings already have been part of the last counting? */
-const overtakes = (ctx: Ctx, { counted_at, reverses, date, last_counted_at }: Target, today: string) => {
-  if (counted_at || !last_counted_at || !date) return false;
-  if (reverses) return Date.parse(reverses.posted_at) <= Date.parse(last_counted_at);
-  if (date >= today) return false;
-  return date <= dayOf(ctx, last_counted_at);
 };
 
 /** What a count writes about its line: rule 22 refuses it when a later counting is there. Only a counting after the mark takes the mark away. */
@@ -339,7 +379,7 @@ const countingOf = ({ counted_at, count, count_again_since }: Target) => counted
  * 3. The balances. Answers those it has written, with what was on hand before and after, and those it could not, because too little is on
  * hand, or too much of it waits or is held (rule 204). A change of zero writes the balance as it is, so that nobody else changes it before the transaction ends.
  */
-export const writeBalances = async (ctx: Ctx, changes: Changes, today: string) => {
+export const writeBalances = async (ctx: Ctx, changes: Changes, today: string, late?: Map<string, Late>) => {
   const Balance = ctx.api.object('erp_stock_balance');
   const found = await balancesOf(ctx, changes);
   const written: Written[] = [];
@@ -378,7 +418,11 @@ export const writeBalances = async (ctx: Ctx, changes: Changes, today: string) =
       }
       // Whoever ends an inspection or a hold holds it, so this is a fault of the program and nothing a person could put right.
       if (waitsAfter < 0 || heldAfter < 0) throw new Error('More is taken out of what waits or is held than there is');
-      const overtaken = overtakes(ctx, target, today);
+      // Rule 22a: what this posting takes or brings may have been part of a counting already, of this balance or of the same goods elsewhere in the warehouse.
+      const why = late?.get(groupKey(target));
+      const itself = Boolean(why) && !target.counted_at && asksFor(ctx, why!, target.last_counted_at);
+      const draft = target.counted_at ? undefined : why?.drafts?.get(balanceKey(target));
+      const overtaken = itself || Boolean(draft) || (Boolean(why?.count) && !target.counted_at && (after > 0 || Boolean(target.change) || !(target.lock || target.of_up_to)));
       const mark = overtaken && !count_again_since;
       const changed = await Balance.update(
         { on_hand: fromWhole(after), waiting: fromWhole(waitsAfter), held: fromWhole(heldAfter), unit, ...countingOf(target), ...(mark ? { count_again_since: new Date().toISOString() } : {}) },
@@ -386,7 +430,7 @@ export const writeBalances = async (ctx: Ctx, changes: Changes, today: string) =
         { multi: true, where: { id, on_hand, waiting, held, last_stocktake, ...(mark ? { count_again_since: null } : {}) } },
       );
       if (changed === 1) {
-        written.push({ ...target, before, after, waiting: fromWhole(waitsAfter), held: fromWhole(heldAfter), overtaken });
+        written.push({ ...target, before, after, waiting: fromWhole(waitsAfter), held: fromWhole(heldAfter), overtaken, asked_by: itself ? last_stocktake : draft || why?.count });
         break;
       }
       if (tries === 100) throw await stockBusy(ctx, target);
@@ -408,8 +452,8 @@ export const lockStock = async (ctx: Ctx, locks: Lock[], today: string): Promise
  * whoever comes later finds the batch as this transaction leaves it. Write the batch first. Answers what is on hand of it, as whole numbers.
  */
 export const lockBatch = async (ctx: Ctx, batch: string, today: string): Promise<{ warehouse: string; on_hand: number }[]> => {
-  const balances = await ctx.api.object('erp_stock_balance').find({ where: { batch }, fields: ['item', 'warehouse', 'batch', 'unit'], limit: 1000 }); // one for each warehouse
-  const { written } = await writeBalances(ctx, changesOf(balances.map(({ item, warehouse, unit }) => ({ item: item!, warehouse: warehouse!, batch, unit: unit!, quantity: 0 }))), today);
+  const balances = await allOf(ctx, 'erp_stock_balance', { batch }, ['item', 'warehouse', 'shelf', 'unit']); // one for each warehouse and shelf
+  const { written } = await writeBalances(ctx, changesOf(balances.map(({ item, warehouse, shelf, unit }) => ({ item: item!, warehouse: warehouse!, batch, shelf, unit: unit!, quantity: 0 }))), today);
   return written.map(({ warehouse, after }) => ({ warehouse, on_hand: after }));
 };
 
@@ -432,7 +476,7 @@ export const refuseBlocked = async (
 
 /** Rule 215, once more: a batch that was blocked while the document was read, or while it waited for the balances. */
 const refuseBlockedSince = async (ctx: Ctx, rows: PostingRow[], items: Map<string, { code: string }>) => {
-  const used = rows.filter(({ batch, quantity, reason, reverses }) => batch && quantity < 0 && !reverses && !LEAVES_UNUSED[reason] && reason !== 'transfer' && reason !== 'count');
+  const used = rows.filter(({ batch, quantity, reason, reverses }) => batch && quantity < 0 && !reverses && !LEAVES_UNUSED[reason] && !isOnlyMoved(reason) && reason !== 'count');
   const batches = await byId(ctx, 'erp_batch', used.map(({ batch }) => batch), ['batch_number', 'blocked_since', 'blocked_because', 'blocked_by']);
   for (const { batch, item, source } of used)
     if (batches.get(batch!)!.blocked_since) await refuseBlocked(ctx, { line_number: source.line_number, item: items.get(item)! }, batches.get(batch!)!);
@@ -445,8 +489,8 @@ export const closedThrough = async (ctx: Ctx) => {
   return closing && dayText(closing.closed_through);
 };
 
-/** What moved of each of these on the days after its date, by `balanceKey` and earliest first. The end of a day is what is on hand now, less what came after it. */
 type Dated = Place & { batch: string | null; date: string };
+/** What moved of each of these on the days after its date, on whatever shelf, by `groupKey` and earliest first. The end of a day is what is on hand now, less what came after it. */
 const movedLater = async (ctx: Ctx, some: Dated[]) => {
   const first = some.reduce((earliest, { date }) => (date < earliest ? date : earliest), some[0].date);
   const later = await ctx.api.object('erp_stock_ledger').aggregate({
@@ -454,35 +498,137 @@ const movedLater = async (ctx: Ctx, some: Dated[]) => {
     groupBy: ['item', 'warehouse', 'batch', 'ledger_date', 'unit'], // one unit for each item; the platform adds no quantities without it
     aggregations: [{ function: 'sum', field: 'quantity', alias: 'moved' }],
   });
-  const days = new Map(some.map((row) => [balanceKey(row), [] as { date: string; moved: number }[]]));
-  for (const row of later as Row[]) days.get(balanceKey(row as Row & Place))?.push({ date: dayText(row.ledger_date), moved: whole(row.moved) });
-  for (const row of some) days.set(balanceKey(row), days.get(balanceKey(row))!.filter(({ date }) => date > row.date).sort((a, b) => (a.date < b.date ? -1 : 1)));
+  const days = new Map(some.map((row) => [groupKey(row), [] as { date: string; moved: number }[]]));
+  for (const row of later as Row[]) days.get(groupKey(row as Row & Place))?.push({ date: dayText(row.ledger_date), moved: whole(row.moved) });
+  for (const row of some) days.set(groupKey(row), days.get(groupKey(row))!.filter(({ date }) => date > row.date).sort((a, b) => (a.date < b.date ? -1 : 1)));
   return days;
 };
 
-/** Rule 14: the balances of these that would end below zero on their date or a later day, each with the first such day. */
-export const daysBelowZero = async <Row extends Omit<Dated, 'date'> & { date?: string; change: number; after: number }>(ctx: Ctx, balances: Row[]) => {
+/** What is on hand of each of these on all shelves of its warehouse and beside them, by `groupKey`. */
+const onHandOf = async (ctx: Ctx, some: (Place & { batch: string | null })[]) => {
+  const all = new Map(some.map((row) => [groupKey(row), 0]));
+  const sums = await ctx.api.object('erp_stock_balance').aggregate({
+    where: { item: { $in: [...new Set(some.map((row) => row.item))] }, warehouse: { $in: [...new Set(some.map((row) => row.warehouse))] }, on_hand: { $gt: 0 } },
+    groupBy: ['item', 'warehouse', 'batch', 'unit'], aggregations: [{ function: 'sum', field: 'on_hand', alias: 'on_hand' }],
+  });
+  for (const row of sums as Row[]) if (all.has(groupKey(row as Row & Place))) all.set(groupKey(row as Row & Place), whole(row.on_hand));
+  return all;
+};
+
+/** One change of what is on hand, on its day. `after`: what its balance has once it is made. */
+type Dating = Omit<Dated, 'date'> & { shelf?: string | null; date?: string; change: number; after: number };
+/**
+ * Rule 14: what would end below zero on the date of one of these changes or on a later day, each with the first such day. It looks at the item, the warehouse and the batch, not at the shelf (rule 390
+ * of docs/stages/07/design.md): one answer for all shelves of them, by the first change that takes something out. `written`: the balances have these changes already.
+ */
+export const daysBelowZero = async <Row extends Dating>(ctx: Ctx, balances: Row[], written = true) => {
+  const groups = new Map<string, Row[]>();
+  for (const row of balances) groups.set(groupKey(row), [...(groups.get(groupKey(row)) ?? []), row]);
+  const taking = [...groups.values()].flatMap((rows) => {
+    const out = rows.filter(({ change, date }) => change < 0 && date);
+    const date = out.reduce((earliest, row) => (row.date! < earliest ? row.date! : earliest), out[0]?.date ?? '');
+    return out.length ? [{ first: out[0], rows, date, item: out[0].item, warehouse: out[0].warehouse, batch: out[0].batch }] : [];
+  });
   const gaps: (Row & { day: Day })[] = [];
-  for (const some of inChunks(balances.filter((row): row is Row & { date: string } => row.change < 0), 100)) {
+  for (const some of inChunks(taking, 100)) {
     const days = await movedLater(ctx, some);
-    for (const row of some) {
-      const moves = days.get(balanceKey(row))!;
-      let ending = row.after - moves.reduce((sum, { moved }) => sum + moved, 0);
-      let day = { date: row.date, ending };
-      for (const move of moves) {
-        if (day.ending < 0) break;
-        ending += move.moved;
-        day = { date: move.date, ending };
+    /** The first day below zero, when this much is on hand once all is made. The changes themselves are moves too: those of a count have each their own day. */
+    const firstDay = ({ rows, date, ...of }: (typeof some)[number], on_hand: number): Day | undefined => {
+      const moves = [...days.get(groupKey(of))!, ...rows.flatMap((row) => (row.change && row.date! > date ? [{ date: row.date!, moved: row.change }] : []))].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      let ending = on_hand - moves.reduce((sum, { moved }) => sum + moved, 0);
+      if (ending < 0) return { date, ending };
+      for (const [i, { date: day, moved }] of moves.entries()) {
+        ending += moved;
+        if (ending < 0 && moves[i + 1]?.date !== day) return { date: day, ending };
       }
-      if (day.ending < 0) gaps.push({ ...row, day });
+    };
+    // What these balances have is part of the whole. Nearly always it is enough already, and nothing more is read.
+    const short = some.filter((one) => firstDay(one, one.rows.reduce((sum, { after }) => sum + after, 0)));
+    if (!short.length) continue;
+    const all = await onHandOf(ctx, short);
+    for (const one of short) {
+      const day = firstDay(one, all.get(groupKey(one))! + (written ? 0 : one.rows.reduce((sum, { change }) => sum + change, 0)));
+      if (day) gaps.push({ ...one.first, day });
     }
   }
   return gaps;
 };
 
 /**
- * Rule 116: how much may go out of each of these places, by `balanceKey`: `there`, what may be used there and leaves no day below zero, and `free`, what of
- * it nobody has reserved. `stateOf` answers for a key what is on hand without what the rows with `up_to` take, how much of it waits or is held (rule 204), and
+ * Rule 388 of docs/stages/07/design.md: what a movement that is entered late took may have lain on another shelf on its day, and what a reversal brings back may have been moved and counted elsewhere
+ * since. So for these the countings of the item, warehouse and batch on every shelf are looked at. Answers by `groupKey` which countings ask, and the balances that have to be looked at beside those of the posting.
+ */
+interface Late {
+  /** The earliest date of a late row, and the earliest posting that is reversed. */
+  date?: string;
+  posted?: number;
+  /** The count that asks, when one was found: the latest. */
+  count?: string;
+  /** The counts that are drafts and ask, by the balance that they have a counted line for. There need not be such a balance yet. */
+  drafts?: Map<string, string>;
+}
+const asksFor = (ctx: Ctx, { date, posted }: Late, counted_at: string | null | undefined) =>
+  Boolean(counted_at) && ((posted !== undefined && posted <= Date.parse(counted_at!)) || (date !== undefined && date <= dayOf(ctx, counted_at!)));
+
+const lookAtCountings = async (ctx: Ctx, rows: PostingRow[], today: string) => {
+  const late = new Map<string, Late & Place & { batch: string | null; unit: string; shelves: boolean }>();
+  for (const { quantity, counted_at, reverses, date, ...row } of rows) {
+    if (!quantity || counted_at || (!reverses && date >= today)) continue;
+    const key = groupKey(row);
+    if (!late.has(key)) late.set(key, { item: row.item, warehouse: row.warehouse, batch: row.batch || null, unit: row.unit, shelves: false });
+    const one = late.get(key)!;
+    if (row.shelf) one.shelves = true;
+    if (reverses) one.posted = Math.min(one.posted ?? Infinity, Date.parse(reverses.posted_at));
+    else if (!one.date || date < one.date) one.date = date;
+  }
+  const beside: RowToChange[] = [];
+  for (const some of inChunks([...late], 100)) {
+    const oneOf = (field: 'item' | 'warehouse' | 'batch') => ({ $in: some.map(([, one]) => one[field]!) });
+    const of = { item: oneOf('item'), warehouse: oneOf('warehouse') };
+    const balances = await allOf(ctx, 'erp_stock_balance', { ...of, ...(some.every(([, { batch }]) => batch) ? { batch: oneOf('batch') } : {}) }, ['item', 'warehouse', 'batch', 'shelf', 'unit', 'on_hand', 'last_counted_at', 'last_stocktake']);
+    const asking = new Map<string, { count: string; at: number }>();
+    const asks = (key: string, count: string, counted_at: string) => {
+      const at = Date.parse(counted_at);
+      if (asksFor(ctx, late.get(key)!, counted_at) && at > (asking.get(key)?.at ?? -1)) asking.set(key, { count, at });
+    };
+    for (const balance of balances) {
+      const key = groupKey(balance);
+      if (!late.has(key)) continue;
+      if (balance.shelf) late.get(key)!.shelves = true;
+      if (balance.last_counted_at) asks(key, balance.last_stocktake!, balance.last_counted_at);
+    }
+    // A line that is counted and not posted yet: rule 22 refuses it. Without shelves that says it all, and with them such a line can be the first to name one.
+    const lines = await allOf(ctx, 'erp_stock_count_line', { item: of.item, counted_quantity: { $ne: null }, stocktake: { status: 'draft', warehouse: of.warehouse } }, ['item', 'batch', 'shelf', 'stocktake', 'counted_on']);
+    const counts = await byId(ctx, 'erp_stock_count', lines.map(({ stocktake }) => stocktake), ['warehouse', 'counted_at']);
+    const drafted = lines.map(({ item, batch, shelf, stocktake, counted_on }) => {
+      const { warehouse, counted_at } = counts.get(stocktake!)!;
+      return { row: { item: item!, warehouse: warehouse!, batch, shelf }, stocktake: stocktake!, at: counted_at || counted_on };
+    }).filter(({ row }) => late.has(groupKey(row)));
+    for (const { row } of drafted) if (row.shelf) late.get(groupKey(row))!.shelves = true;
+    for (const { row, stocktake, at } of drafted) {
+      const one = late.get(groupKey(row))!;
+      if (!one.shelves || !asksFor(ctx, one, at)) continue;
+      asks(groupKey(row), stocktake, at!);
+      (one.drafts ??= new Map()).set(balanceKey(row), stocktake);
+      beside.push({ ...row, unit: one.unit, quantity: 0 });
+    }
+    for (const [key, { count }] of asking) late.get(key)!.count = count;
+    for (const { item, warehouse, batch, shelf, unit, on_hand, last_counted_at } of balances) {
+      const one = late.get(groupKey({ item: item!, warehouse: warehouse!, batch }));
+      if (one?.count && (on_hand! > 0 || asksFor(ctx, one, last_counted_at))) beside.push({ item: item!, warehouse: warehouse!, batch, shelf, unit: unit!, quantity: 0 });
+    }
+  }
+  return { late: late as Map<string, Late>, beside };
+};
+
+/** Adds these balances to the changes, to be written as they are, where they are not among them. */
+const alsoWrite = (changes: Changes, rows: RowToChange[]) => {
+  for (const [key, change] of changesOf(rows)) if (!changes.has(key)) changes.set(key, { ...change, date: undefined, lock: true });
+};
+
+/**
+ * Rule 116: how much may go out of each of these places, by `placeOf`: `there`, what may be used there and leaves no day below zero, and `free`, what of
+ * it nobody has reserved. `stateOf` answers for a place what is on hand without what the rows with `up_to` take, how much of it waits or is held (rule 204), and
  * by how much what may be used is more than the database says at this moment.
  */
 interface Most {
@@ -490,19 +636,19 @@ interface Most {
   free: number;
 }
 const mostOf = async (ctx: Ctx, { places, stateOf, today, releases }: {
-  places: PostingRow[]; stateOf: (key: string) => { after: number; blocked: number; more: number }; today: string; releases: Release[];
+  places: PostingRow[]; stateOf: (place: string) => { after: number; blocked: number; more: number }; today: string; releases: Release[];
 }) => {
   const most = new Map<string, Most>();
   for (const some of inChunks(places, 100)) {
     const days = await movedLater(ctx, some);
     const free = await freeIn(ctx, some, today, releases);
     for (const row of some) {
-      const key = balanceKey(row);
-      const { after, blocked, more } = stateOf(key);
-      let ending = after - days.get(key)!.reduce((sum, { moved }) => sum + moved, 0);
+      const { after, blocked, more } = stateOf(placeOf(row));
+      const moves = days.get(groupKey(row))!;
+      let ending = after - moves.reduce((sum, { moved }) => sum + moved, 0);
       let there = Math.min(after - blocked, ending);
-      for (const { moved } of days.get(key)!) there = Math.min(there, (ending += moved));
-      most.set(key, { there: Math.max(0, there), free: Math.max(0, free.get(placeOf(row))! + more) });
+      for (const { moved } of moves) there = Math.min(there, (ending += moved));
+      most.set(placeOf(row), { there: Math.max(0, there), free: Math.max(0, free.get(placeOf(row))! + more) });
     }
   }
   return most;
@@ -513,10 +659,10 @@ const mostOf = async (ctx: Ctx, { places, stateOf, today, releases }: {
  * them have reserved.
  */
 const shareOut = (asked: PostingRow[], most: Map<string, Most>) => {
-  const left = new Map([...most].map(([key, { there, free }]) => [key, { there, free }]));
-  for (const row of asked) if (left.has(balanceKey(row))) left.get(balanceKey(row))!.free += whole(row.own || 0);
+  const left = new Map([...most].map(([place, { there, free }]) => [place, { there, free }]));
+  for (const row of asked) if (left.has(placeOf(row))) left.get(placeOf(row))!.free += whole(row.own || 0);
   const takeOf = (row: PostingRow, wanted: number) => {
-    const place = left.get(balanceKey(row));
+    const place = left.get(placeOf(row));
     const some = place ? Math.min(wanted, place.there, place.free) : 0;
     if (place) Object.assign(place, { there: place.there - some, free: place.free - some });
     return some;
@@ -533,50 +679,100 @@ const shareOut = (asked: PostingRow[], most: Map<string, Most>) => {
 const writeTaking = async (ctx: Ctx, { today, rows, locks, releases }: { today: string; rows: PostingRow[]; locks?: Lock[]; releases: Release[] }) => {
   const changes = changesOf(rows, locks);
   const asked = rows.filter(({ up_to }) => up_to);
-  if (!asked.length) return { ...(await writeBalances(ctx, changes, today)), rows, taken: [] as Taken[] };
-  if (asked.some(({ batch, quantity }) => batch || quantity > 0)) throw new Error('Only what goes out of an item without batches is taken up to its quantity');
-  const places = [...new Map(asked.map((row) => [balanceKey(row), row])).values()];
-  const found = await balancesOf(ctx, new Map(places.map((row) => [balanceKey(row), row])));
-  const stateOf = (key: string) => {
-    const row = changes.get(key)!;
-    const { on_hand = 0, waiting = 0, held = 0 } = found.get(key) ?? {};
-    return { after: whole(on_hand) + row.change, blocked: whole(waiting) + whole(held) + row.waits + row.holds, more: usableChange(row) };
+  if (!asked.length) {
+    const { late, beside } = await lookAtCountings(ctx, rows, today);
+    alsoWrite(changes, beside);
+    return { ...(await writeBalances(ctx, changes, today, late)), rows, taken: [] as Taken[] };
+  }
+  if (asked.some(({ batch, shelf, quantity }) => batch || shelf || quantity > 0)) throw new Error('Only what goes out of an item without batches is taken up to its quantity, from all shelves of its warehouse');
+  const places = [...new Map(asked.map((row) => [placeOf(row), row])).values()];
+  const isAsked = new Set(places.map(placeOf));
+  // Every balance of these that has stock is written, also where nothing is taken: how much each shelf gives is known only when all are held.
+  const stock = new Map<string, Keyed & Pick<Balance, 'on_hand' | 'waiting' | 'held'>>();
+  for (const some of inChunks(places, 100)) {
+    const balances = await allOf(ctx, 'erp_stock_balance', {
+      item: { $in: [...new Set(some.map(({ item }) => item))] }, warehouse: { $in: [...new Set(some.map(({ warehouse }) => warehouse))] }, batch: null, $or: [{ on_hand: { $gt: 0 } }, { shelf: null }],
+    }, ['item', 'warehouse', 'batch', 'shelf', 'unit', 'on_hand', 'waiting', 'held']);
+    for (const balance of balances) if (isAsked.has(placeOf(balance as Place))) stock.set(balanceKey(balance as Keyed), balance as never);
+    alsoWrite(changes, balances.filter((balance) => isAsked.has(placeOf(balance as Place))).map(({ item, warehouse, shelf, unit }) => ({ item: item!, warehouse: warehouse!, batch: null, shelf, unit: unit!, quantity: 0 })));
+  }
+  const walking = await inWalkingOrder(ctx, [...changes.values()].filter((row) => !row.batch && isAsked.has(placeOf(row))).map(({ shelf }) => shelf));
+  const shelvesOf = new Map(places.map((row) => [placeOf(row), [...changes].filter(([, balance]) => !balance.batch && placeOf(balance) === placeOf(row)).sort(([, a], [, b]) => walking.get(a.shelf || '')! - walking.get(b.shelf || '')!)]));
+  /** How much each row can take when its places have this, and how much of it each shelf gives. A balance that is not there has nothing. */
+  const share = async (stateOf: (key: string, balance: Change) => { after: number; blocked: number; more: number } | undefined) => {
+    const at = new Map([...shelvesOf].map(([place, balances]) => [place, balances.flatMap(([key, balance]) => { const state = stateOf(key, balance); return state ? [{ key, ...state }] : []; })]));
+    const most = await mostOf(ctx, {
+      places: places.filter((row) => at.get(placeOf(row))!.length), today, releases,
+      stateOf: (place) => at.get(place)!.reduce((sum, { after, blocked, more }) => ({ after: sum.after + after, blocked: sum.blocked + blocked, more: sum.more + more }), { after: 0, blocked: 0, more: 0 }),
+    });
+    const shares = shareOut(asked, most);
+    const left = new Map<string, number>();
+    asked.forEach((row, i) => left.set(placeOf(row), (left.get(placeOf(row)) ?? 0) + shares[i]));
+    const given = new Map<string, number>();
+    for (const [place, balances] of at)
+      for (const { key, after, blocked } of balances) {
+        const some = Math.min(left.get(place)!, Math.max(0, after - blocked));
+        given.set(key, some);
+        left.set(place, left.get(place)! - some);
+      }
+    return { most, shares, given };
   };
-  const expected = shareOut(asked, await mostOf(ctx, { places, stateOf, today, releases }));
-  asked.forEach((row, i) => {
-    const target = changes.get(balanceKey(row))!;
-    if (expected[i]) Object.assign(target, { date: row.date, change: target.change - expected[i], taking: (target.taking || 0) + expected[i] });
-  });
 
-  const { written, shortages } = await writeBalances(ctx, changes, today);
+  const dates = new Map(places.map((row) => [placeOf(row), row.date]));
+  const expected = await share((key, change) => {
+    const { on_hand, waiting, held } = stock.get(key) ?? { on_hand: 0, waiting: 0, held: 0 };
+    return { after: whole(on_hand) + change.change, blocked: whole(waiting) + whole(held) + change.waits + change.holds, more: usableChange(change) };
+  });
+  for (const [key, some] of expected.given) {
+    const target = changes.get(key)!;
+    if (some) Object.assign(target, { date: dates.get(placeOf(target)), change: target.change - some, taking: some, lock: false });
+  }
+  const { late, beside } = await lookAtCountings(ctx, rows.filter((row) => !row.up_to || expected.shares[asked.indexOf(row)]), today);
+  alsoWrite(changes, beside);
+  // Goods may come in before the balance is held, for a row that would have taken nothing. What it would ask to be counted again is held too, and asked only when it does take some.
+  const then = expected.shares.includes(0) ? await lookAtCountings(ctx, rows, today) : { late, beside };
+  alsoWrite(changes, then.beside);
+
+  const { written, shortages } = await writeBalances(ctx, changes, today, late);
   if (shortages.length) return { written, shortages, rows, taken: [] as Taken[] };
   const held = new Map(written.map((balance) => [balanceKey(balance), { ...balance, taking: balance.taking ?? 0 }]));
-  const most = await mostOf(ctx, {
-    places: places.filter((row) => held.has(balanceKey(row))), today, releases,
-    stateOf: (key) => {
-      const { after, taking, waiting, held: put } = held.get(key)!;
-      return { after: after + taking, blocked: whole(waiting) + whole(put), more: taking };
-    },
+  const { most, shares, given } = await share((key) => {
+    const balance = held.get(key);
+    return balance && { after: balance.after + balance.taking, blocked: whole(balance.waiting) + whole(balance.held), more: balance.taking };
   });
-  const shares = shareOut(asked, most);
   const corrections: Changes = new Map();
-  for (const [key, balance] of held) {
-    const taking = asked.reduce((sum, row, i) => (balanceKey(row) === key ? sum + shares[i] : sum), 0);
-    if (taking === balance.taking) continue;
+  for (const [key, some] of given) {
+    const balance = held.get(key)!;
     // The date of the row: where there was nothing to take before, the balance was written without one.
-    const { date } = asked.find((row) => balanceKey(row) === key)!;
-    corrections.set(key, { ...balance, date, change: balance.taking - taking, waits: 0, holds: 0, taking: 0 });
+    if (some !== balance.taking) corrections.set(key, { ...balance, date: dates.get(placeOf(balance)), change: balance.taking - some, waits: 0, holds: 0, taking: 0, lock: false });
   }
-  for (const { after, change, ...balance } of (await writeBalances(ctx, corrections, today)).written) {
-    const before = held.get(balanceKey(balance))!;
-    held.set(balanceKey(balance), { ...before, date: balance.date, after, change: before.change + change, overtaken: before.overtaken || balance.overtaken });
+  const takesNow = new Set(asked.filter((_, i) => shares[i] && !expected.shares[i]).map(placeOf));
+  for (const row of then.beside) {
+    const balance = held.get(balanceKey(row));
+    if (balance && takesNow.has(placeOf(row)) && !corrections.has(balanceKey(row))) corrections.set(balanceKey(row), { ...balance, change: 0, waits: 0, holds: 0, taking: 0, lock: true });
   }
-  const shareOf = new Map(asked.map((row, i) => [row, shares[i]]));
+  for (const { after, change, ...balance } of (await writeBalances(ctx, corrections, today, then.late)).written) {
+    const was = held.get(balanceKey(balance))!;
+    held.set(balanceKey(balance), { ...was, date: balance.date, lock: balance.lock && was.lock, after, change: was.change + change, overtaken: was.overtaken || balance.overtaken, asked_by: was.asked_by ?? balance.asked_by });
+  }
+  // One row of the ledger for each shelf, and one of zero for a row that takes nothing. What a row takes comes first from where the row before it left off.
+  const splitRow = (row: PostingRow): PostingRow[] => {
+    const parts: PostingRow[] = [];
+    let wanted = shares[asked.indexOf(row)];
+    for (const [key, { shelf }] of shelvesOf.get(placeOf(row))!) {
+      const some = Math.min(wanted, given.get(key) ?? 0);
+      if (!some) continue;
+      parts.push({ ...row, shelf: shelf || null, quantity: 0 - fromWhole(some) });
+      given.set(key, given.get(key)! - some);
+      wanted -= some;
+    }
+    return parts.length ? parts : [{ ...row, quantity: 0 }];
+  };
   return {
     shortages, written: [...held.values()],
-    rows: rows.map((row) => (row.up_to ? { ...row, quantity: 0 - fromWhole(shareOf.get(row)!) } : row)),
+    rows: rows.flatMap((row) => (row.up_to ? splitRow(row) : [row])),
     taken: asked.map((row, i) => {
-      const { there, free } = most.get(balanceKey(row)) || { there: 0, free: 0 };
+      const { there, free } = most.get(placeOf(row)) || { there: 0, free: 0 };
       return {
         item: row.item, warehouse: row.warehouse, line: row.source.line, asked: -row.quantity, taken: fromWhole(shares[i]), used: 0, there: fromWhole(there), free: fromWhole(free),
       };
@@ -592,12 +788,13 @@ const writeTaking = async (ctx: Ctx, { today, rows, locks, releases }: { today: 
  */
 export const postRows = async (ctx: Ctx, { today, date, rows: wanted, locks, releases = [], check, atPosting, refuseShortages, refuseClosed }: Posting): Promise<Overtaken[]> => {
   if (date === undefined) throw new Error('postRows needs the date of the document, or null for a count');
+  await useShelves(ctx, wanted.filter(({ quantity, waiting = 0, held = 0, counted_at }) => quantity > 0 || waiting > 0 || held > 0 || counted_at).map(({ shelf }) => shelf));
   const { rows, written, shortages, taken } = await writeTaking(ctx, { today, rows: wanted, locks, releases });
   // The balances were written in the order of their ids. Only the first of what is short are named: in the order of the document.
   const places = new Map([...changesOf(wanted, locks).keys()].map((key, i) => [key, i]));
   const inOrder = <C extends Change>(balances: C[]) => [...balances].sort((a, b) => places.get(balanceKey(a))! - places.get(balanceKey(b))!);
   const told = ({ before, day, waiting, held, asked = 0, ...row }: Short & { asked?: number; day?: Day }): Shortage => ({
-    item: row.item, warehouse: row.warehouse, batch: row.batch, asked: fromWhole(day ? 0 - row.change : asked), on_hand: fromWhole(before),
+    item: row.item, warehouse: row.warehouse, batch: row.batch, shelf: row.shelf || null, asked: fromWhole(day ? 0 - row.change : asked), on_hand: fromWhole(before),
     waiting: day ? 0 : fromWhole(waiting), held: day ? 0 : fromWhole(held),
     ...(day ? { day: { date: day.date, ending: fromWhole(day.ending) } } : {}),
   });
@@ -656,23 +853,23 @@ export const postRows = async (ctx: Ctx, { today, date, rows: wanted, locks, rel
   await refuseReserved(ctx, { today, rows, releases: [...releases, ...used] });
   taken.forEach((some, i) => { some.used = fromWhole(used.reduce((sum, { of, quantity }) => (of === i ? sum + quantity : sum), 0)); });
   if (check)
-    await check(written.filter(({ lock }) => !lock).map(({ item, warehouse, batch, before, after, waiting, held, last_counted_at }) => (
-      { item, warehouse, batch, before: fromWhole(before), after: fromWhole(after), waiting, held, last_counted_at }
+    await check(written.filter(({ lock }) => !lock).map(({ item, warehouse, batch, shelf, before, after, waiting, held, last_counted_at }) => (
+      { item, warehouse, batch, shelf: shelf || null, before: fromWhole(before), after: fromWhole(after), waiting, held, last_counted_at }
     )), taken);
 
   // 5. The posting time is taken now, so that for one balance it follows the order in which its quantity changed.
   const posted = { posted_by: ctx.user!.id, posted_at: new Date().toISOString() };
   const ids: string[] = [];
   for (const some of inChunks(rows.filter(({ quantity }) => quantity !== 0), 100)) {
-    const saved = await ctx.api.object('erp_stock_ledger').insert(some.map(({ item, warehouse, batch, quantity, unit, date, reason, source, reverses }) => ({
-      ...posted, ledger_date: date, item, warehouse, batch: batch || null, quantity, unit, reason: reason as AppRecord<'erp_stock_ledger'>['reason'], reverses: reverses ? reverses.id : null,
+    const saved = await ctx.api.object('erp_stock_ledger').insert(some.map(({ item, warehouse, batch, shelf, quantity, unit, date, reason, source, reverses }) => ({
+      ...posted, ledger_date: date, item, warehouse, batch: batch || null, shelf: shelf || null, quantity, unit, reason: reason as AppRecord<'erp_stock_ledger'>['reason'], reverses: reverses ? reverses.id : null,
       source_object: source.object, source_record: source.record, source_line: source.line,
       source_line_number: source.line_number, source_document_number: source.document_number,
     })));
     ids.push(...saved.map(({ id }) => id));
   }
   if (atPosting) await atPosting(posted.posted_at, ids);
-  return written.filter(({ overtaken }) => overtaken).map(({ item, warehouse, batch, last_stocktake }) => ({ item, warehouse, batch, last_stocktake: last_stocktake! }));
+  return written.filter(({ overtaken }) => overtaken).map(({ item, warehouse, batch, shelf, asked_by }) => ({ item, warehouse, batch, shelf, last_stocktake: asked_by! }));
 };
 
 /** The action's answer for them: `{ outcome: 'count_again', count_again: 'DESK @ MAIN (SC-000001)' }`, or nothing when there are none. */

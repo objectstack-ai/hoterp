@@ -66,8 +66,8 @@ export const CountPage = definePage({
       // A phone cuts these titles off after some seven letters, so they differ from the first one on.
       draftsWith('from_warehouse', { en: 'Outgoing Drafts', 'zh-Hans': '出库草稿' }),
       draftsWith('to_warehouse', { en: 'Incoming Drafts', 'zh-Hans': '入库草稿' }),
-      setAside('erp_inspection', ['open', 'in_progress'], ['inspection_number', 'item', 'quantity', 'where_they_stand', 'batch', 'status'], { en: 'Waiting for Inspection', 'zh-Hans': '待检的货物' }),
-      setAside('erp_hold', ['open'], ['hold_number', 'item', 'left_quantity', 'where_they_stand', 'batch', 'what_is_wrong'], { en: 'Held Goods', 'zh-Hans': '已扣留的货物' }),
+      setAside('erp_inspection', ['open', 'in_progress'], ['inspection_number', 'item', 'quantity', 'where_they_stand', 'batch', 'shelf', 'status'], { en: 'Waiting for Inspection', 'zh-Hans': '待检的货物' }),
+      setAside('erp_hold', ['open'], ['hold_number', 'item', 'left_quantity', 'where_they_stand', 'batch', 'shelf', 'what_is_wrong'], { en: 'Held Goods', 'zh-Hans': '已扣留的货物' }),
     ],
     details: [
       { type: 'record:details', properties: { sections: [{ group: 'count' }, OWN_FIELDS] } },
@@ -82,6 +82,7 @@ export const CountPage = definePage({
             { name: 'item', width: 140 },
             { name: 'counted_quantity', width: 90 },
             { name: 'batch', width: 140 },
+            { name: 'shelf', width: 140 },
             { name: 'scanned_barcode', width: 120 },
           ],
           sort: [{ field: 'line_number', order: 'asc' }],
@@ -92,7 +93,7 @@ export const CountPage = definePage({
           objectName: 'erp_stock_count_line',
           relationshipField: 'stocktake',
           // A phone shows the first four.
-          columns: ['item', 'batch', 'counted_quantity', 'difference', 'system_quantity', 'counted_on', 'line_number'],
+          columns: ['item', 'batch', 'shelf', 'counted_quantity', 'difference', 'system_quantity', 'counted_on', 'line_number'],
         },
         "record.status == 'posted' || current_user.hasCapability('erp_post_count')",
       ),

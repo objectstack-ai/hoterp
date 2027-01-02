@@ -48,8 +48,10 @@ interface Table {
   title: string;
   /** Only lines with more than zero of this are printed. Without it, all of them. */
   above?: string;
-  only?: ({ field: string; operator: 'in'; value: string[] } | { field: string; operator: 'is_not_null' })[];
+  only?: ({ field: string; operator: 'in'; value: string[] } | { field: string; operator: 'equals'; value: boolean } | { field: string; operator: 'is_not_null' })[];
   sort: string[];
+  /** Not even the title where there is no line. */
+  hideEmpty?: boolean;
 }
 /** Stage 4 names its tables itself: a work order has two. */
 export const table = (id: string, { above, only = [], sort, ...lines }: Table, columns: string[], visibleWhen?: string) => ({

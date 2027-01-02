@@ -1,4 +1,5 @@
 import type { Role } from '../fixtures/stock-company';
+import { MOVED } from '../shelves/who-may-press';
 
 const INSPECTS: Role[] = ['inspector', 'qualityManager'];
 const DECIDES: Role[] = ['qualityManager'];
@@ -23,6 +24,7 @@ export const PRESSED: Record<string, { on: string; may: Role[]; params?: Record<
   erp_held_goods_return_to_supplier: { on: 'erp_hold', may: DECIDES },
   erp_held_goods_rework: { on: 'erp_hold', may: DECIDES, params: { work_order: 'any' } },
   erp_held_goods_take_back: { on: 'erp_hold_decision', may: DECIDES },
+  ...MOVED,
   erp_block_batch: { on: 'erp_batch', may: DECIDES, params: { why: 'It does not dry' } },
   erp_unblock_batch: { on: 'erp_batch', may: DECIDES },
 };

@@ -38,6 +38,30 @@ describe('Who may press the buttons of orders', () => {
     expect(await room.postGoods(side, document, 'manager')).toMatchObject({ ok: true });
     return document.id;
   };
+  /** Of an item of its own 10 are on a shelf and none beside it. Answers the item by its code. */
+  const onShelf = async (put: (item: string) => Promise<unknown>) => {
+    const code = `SHELVED-${++items}`;
+    room.know(code, (await room.create('masterData', 'erp_item', { code, name: 'On a shelf', base_unit: 'H87', decimals: 0 })).id);
+    const { id: to_shelf } = await room.create('manager', 'erp_shelf', { warehouse: room.idOf('MAIN'), code: `S-${items}` });
+    await put(code);
+    await room.moved({ type: 'transfer', from: 'MAIN', to: 'MAIN', lines: [{ item: code, quantity: 10, to_shelf }] });
+    return code;
+  };
+  /** A draft delivery of what is on a shelf, whose line does not say so. */
+  const fromShelf = async () => goods('sales', await onShelf((item) => room.receive('MAIN', [{ item, quantity: 10 }])));
+  /** A draft return to the supplier of a receipt that was put away. */
+  const backFromShelf = async () => {
+    let receipt = '';
+    await onShelf(async (item) => {
+      const { lines: [order] } = await room.confirmed('purchase', { with: 'MILL', lines: [{ item, quantity: 10, price: 10 }] });
+      const document = await room.draftGoods('purchase', { with: 'MILL', lines: [{ for: order, quantity: 10 }] });
+      expect(await room.postGoods('purchase', document, 'manager')).toMatchObject({ ok: true });
+      receipt = document.id;
+    });
+    const { ok, message, data } = await room.press('erp_purchase_receipt', 'erp_return_receipt', receipt, 'manager');
+    expect([ok, message]).toEqual([true, undefined]);
+    return data.id as string;
+  };
   const line = async (order: Promise<{ lines: string[] }>) => (await order).lines[0];
   const head = async (order: Promise<{ id: string }>) => (await order).id;
 
@@ -82,6 +106,8 @@ describe('Who may press the buttons of orders', () => {
     erp_deliver: { document: () => head(confirmed('sales')) },
     erp_deliver_lines: { document: () => line(confirmed('sales')) },
     erp_fill_in_delivery_batches: { document: () => head(goods('sales', 'GLUE')) },
+    erp_fill_in_delivery: { document: () => head(fromShelf()) },
+    erp_fill_in_return_to_supplier: { document: backFromShelf },
     // Sales posts what has only services: orders.test.ts has the rest of that rule.
     erp_post_delivery: { document: (person) => head(goods('sales', person === 'sales' ? 'ASSEMBLY' : 'DESK')) },
     erp_reverse_delivery: { document: () => posted('sales') },

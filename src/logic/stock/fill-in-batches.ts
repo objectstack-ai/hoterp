@@ -5,7 +5,8 @@ import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { pressedBy } from '../pressed.js';
 import { baseQuantity, fromWhole, whole } from '../quantities.js';
-import { compare, inChunks } from '../records.js';
+import { byId, compare, inChunks } from '../records.js';
+import { NO_PLACE } from '../shelves/shelves.js';
 
 /**
  * Rule 17 of docs/stages/01/design.md: splits the lines of a draft issue or transfer that have no batch over the batches on hand.
@@ -18,11 +19,13 @@ import { compare, inChunks } from '../records.js';
  *
  * A draft delivery is filled in the same way: rule 37 of docs/stages/02/design.md, and its new lines name the same order line. Which document it is
  * comes from `Filled`.
+ *
+ * Where the warehouse has shelves it fills in these too (rule 385 of docs/stages/07/design.md): each batch, or an item without batches, is taken first from what is not on a shelf and then in walking order.
  */
 interface Filled {
-  object: 'erp_stock_movement' | 'erp_delivery' | 'erp_material_issue';
+  object: 'erp_stock_movement' | 'erp_delivery' | 'erp_material_issue' | 'erp_purchase_receipt';
   /** The line's field for its document. */
-  field: 'stock_movement' | 'delivery' | 'material_issue';
+  field: 'stock_movement' | 'delivery' | 'material_issue' | 'purchase_receipt';
   /** The fields of the document with its number, its date, and the warehouse that the goods leave. */
   number: string;
   date: string;
@@ -31,15 +34,17 @@ interface Filled {
   capability: string;
   /** What is refused about the document, with how many lines it has. */
   refuse?(movement: Row, lines: Row[], ctx: Ctx): Promise<void> | void;
-  /** What is refused when something needs a batch. */
+  /** What is refused when something needs a batch or a shelf. */
   refuseWithout?(movement: Row): void;
   /** Fields that a new line has from the line it was split off. */
   kept?: string[];
 }
 
-/** What a line takes of one batch, or what no batch is left for. */
+/** What a line takes of one batch on one shelf, or what nothing is left for. */
 interface Part {
   batch: string | null;
+  shelf: string | null;
+  shelf_place: string;
   quantity: number;
   unit: string;
   base_units_per_unit: number;
@@ -49,7 +54,7 @@ interface Part {
 /** Every record that has one of these values in a field, read page by page: nothing limits how many batches an item has. */
 const recordsOf = async <O extends AppObjectName>(ctx: Ctx, object: O, field: AppFieldName<O>, values: (string | null | undefined)[], where: Record<string, unknown> = {}) => {
   const found: AppRecord<O>[] = [];
-  for (const some of inChunks([...new Set(values)], 100)) {
+  for (const some of inChunks([...new Set(values.filter(Boolean))], 100)) {
     let page: AppRecord<O>[] | undefined;
     do {
       const after = page ? [{ id: { $gt: page[page.length - 1].id } }] : [];
@@ -62,9 +67,9 @@ const recordsOf = async <O extends AppObjectName>(ctx: Ctx, object: O, field: Ap
   return found;
 };
 
-const placeOf = (item: string, batch: string | null) => item + '|' + batch;
+const placeOf = (item: string, batch: string | null, shelf: string | null) => item + '|' + (batch || '') + '|' + (shelf || '');
 
-const fillIn = async (ctx: ActionContext<'erp_stock_movement' | 'erp_delivery' | 'erp_material_issue', unknown>, { object, field, number, date: dated, warehouse: leaves, capability, refuse, refuseWithout, kept: keeps = [] }: Filled) => {
+const fillIn = async (ctx: ActionContext<'erp_stock_movement' | 'erp_delivery' | 'erp_material_issue' | 'erp_purchase_receipt', unknown>, { object, field, number, date: dated, warehouse: leaves, capability, refuse, refuseWithout, kept: keeps = [] }: Filled) => {
   pressedBy(ctx, capability);
   const Line = rowsOf(ctx, `${object}_line`);
   const id = ctx.recordId!;
@@ -86,18 +91,29 @@ const fillIn = async (ctx: ActionContext<'erp_stock_movement' | 'erp_delivery' |
       const { refusal, base_quantity } = baseQuantity(line as Row & { line_number: number; quantity: number }, items.get(line.item)!, units.get(line.item + '|' + line.unit));
       return refusal ? 0 : whole(base_quantity);
     };
-    const without = lines.filter((line) => !line.batch && items.get(line.item)!.batch_tracked);
+    const isTracked = (line: Row) => Boolean(items.get(line.item)!.batch_tracked);
+    const hasShelves = Boolean(warehouse && (await ctx.api.object('erp_warehouse').findOne({ where: { id: warehouse }, fields: ['id', 'has_shelves'] }))?.has_shelves);
+    // A line that names a hold takes what is held, from the shelf of the hold.
+    const open = lines.filter((line) => !line.hold && items.get(line.item)!.kind !== 'service' && ((!line.batch && isTracked(line)) || (hasShelves && !line.shelf)));
+    // Lines that name a shelf take theirs first. All others in the order of their numbers, which they are in.
+    const without = [...open.filter(({ shelf }) => shelf), ...open.filter(({ shelf }) => !shelf)];
     if (without.length) refuseWithout?.(movement);
 
-    // What is free: usable here now (rule 204 of docs/stages/06-quality/design.md), less what the lines of this movement that name a batch take.
+    // What is free: usable here now (rule 204 of docs/stages/06-quality/design.md), less what the lines of this movement take that say all: batch and shelf.
     const balances = (await recordsOf(ctx, 'erp_stock_balance', 'item', without.map((line) => line.item), { warehouse, on_hand: { $gt: 0 } }))
-      .filter((balance) => balance.batch);
-    const free = new Map(balances.map((balance) => [placeOf(balance.item, balance.batch), whole(balance.on_hand) - whole(balance.waiting || 0) - whole(balance.held || 0)]));
+      .filter((balance) => balance.batch || !items.get(balance.item)!.batch_tracked);
+    const free = new Map(balances.map((balance) => [placeOf(balance.item, balance.batch, balance.shelf), whole(balance.on_hand) - whole(balance.waiting || 0) - whole(balance.held || 0)]));
     for (const line of lines) {
-      const place = placeOf(line.item, line.batch);
-      // A line that names a hold takes what is held.
-      if (free.has(place) && !line.hold) free.set(place, free.get(place)! - baseOf(line));
+      const place = placeOf(line.item, line.batch, line.shelf);
+      if (free.has(place) && !line.hold && !open.includes(line)) free.set(place, free.get(place)! - baseOf(line));
     }
+    // Within one warehouse nothing is taken from the shelf that the line puts it on.
+    const stays = movement.from_warehouse && movement.from_warehouse === movement.to_warehouse;
+    // Where each item and batch lies, in walking order.
+    const shelves = await byId(ctx, 'erp_shelf', [...balances, ...open].map(({ shelf }) => shelf), ['place']);
+    const walkTo = (shelf: string | null) => (shelf ? shelves.get(shelf)!.place! : NO_PLACE);
+    const shelvesOf = new Map<string, (string | null)[]>();
+    for (const { item, batch, shelf } of balances.sort((a, b) => compare(walkTo(a.shelf), walkTo(b.shelf)))) shelvesOf.set(item + '|' + (batch || ''), [...(shelvesOf.get(item + '|' + (batch || '')) || []), shelf || null]);
 
     // In which order it is taken: earliest expiry, earliest day on which any came in, batch number. A
     // draft may be dated back, and a batch has to be good on its day and today. Nothing is taken of a blocked one (rule 215).
@@ -122,32 +138,54 @@ const fillIn = async (ctx: ActionContext<'erp_stock_movement' | 'erp_delivery' |
     // Lines that did not come through the line hook may have a higher number than the last one it gave.
     let last = Math.max(movement.last_line_number || 0, ...lines.map((line) => line.line_number || 0));
     let left = 0;
+    let filled = 0;
+    // What the lines that are still to come want of a batch they name: a line that names none leaves it to them.
+    const wanted = new Map<string, number>();
+    const wants = (line: Row, more: number) => { if (line.batch && !line.shelf) wanted.set(line.batch, (wanted.get(line.batch) || 0) + more); };
+    for (const line of without) wants(line, baseOf(line));
     const changed: { line: Row; first: Part }[] = [];
-    const added: Record<string, unknown>[] = [];
+    const others: { line: Row; parts: Part[] }[] = [];
     for (const line of without) {
       let missing = baseOf(line);
-      const parts: [batch: string | null, quantity: number][] = [];
-      for (const batch of missing ? batchesOf.get(line.item) || [] : []) {
-        const place = placeOf(line.item, batch);
-        const taken = Math.min(free.get(place)!, missing);
+      wants(line, -missing);
+      const parts: { batch: string | null; shelf: string | null; quantity: number }[] = [];
+      /** How much of each batch is not left to others. */
+      const most = new Map<string | null, number>();
+      const from = !missing ? [] : (line.batch || !isTracked(line) ? [line.batch || null] : batchesOf.get(line.item) || [])
+        .flatMap((batch: string | null) => (shelvesOf.get(line.item + '|' + (batch || '')) || []).filter((shelf) => (line.shelf ? shelf === line.shelf : !stays || !shelf || shelf !== line.to_shelf)).map((shelf) => ({ batch, shelf })));
+      for (const { batch } of from) {
+        if (line.batch || !batch || most.has(batch)) continue;
+        const there = shelvesOf.get(line.item + '|' + batch)!.reduce((sum, shelf) => sum + Math.max(free.get(placeOf(line.item, batch, shelf))!, 0), 0);
+        most.set(batch, there - (wanted.get(batch) || 0));
+      }
+      for (const { batch, shelf } of from) {
+        const place = placeOf(line.item, batch, shelf);
+        const taken = Math.min(free.get(place)!, missing, most.get(batch) ?? Infinity);
         if (taken <= 0) continue;
-        parts.push([batch, taken]);
+        if (most.has(batch)) most.set(batch, most.get(batch)! - taken);
+        parts.push({ batch, shelf, quantity: taken });
         free.set(place, free.get(place)! - taken);
         missing -= taken;
       }
       if (missing || !parts.length) left++;
       if (!parts.length) continue;
-      if (missing) parts.push([null, missing]);
-      const [first, ...others] = parts.map(([batch, quantity]): Part => ({
-        batch, quantity: fromWhole(quantity), unit: items.get(line.item)!.base_unit, base_units_per_unit: 1, base_quantity: fromWhole(quantity),
+      if (missing) parts.push({ batch: line.batch || null, shelf: line.shelf || null, quantity: missing });
+      // It says already where all of it lies: not on a shelf.
+      if (parts.length === 1 && parts[0].batch === (line.batch || null) && parts[0].shelf === (line.shelf || null)) continue;
+      filled++;
+      const [first, ...further] = parts.map(({ batch, shelf, quantity }): Part => ({
+        batch, shelf, shelf_place: walkTo(shelf), quantity: fromWhole(quantity), unit: items.get(line.item)!.base_unit, base_units_per_unit: 1, base_quantity: fromWhole(quantity),
       }));
       changed.push({ line, first });
-      for (const other of others) added.push({ [field]: id, item: line.item, ...Object.fromEntries(keeps.map((name) => [name, line[name]])), line_number: ++last, ...other });
+      others.push({ line, parts: further });
     }
+    // The new lines follow each other as the lines do that they were split off.
+    const added: Record<string, unknown>[] = others.sort((a, b) => a.line.line_number - b.line.line_number).flatMap(({ line, parts }) =>
+      parts.map((part) => ({ [field]: id, item: line.item, ...Object.fromEntries(keeps.map((name) => [name, line[name]])), line_number: ++last, ...part })));
 
     // Rule 10 for the lines there would be. Nothing is written yet but the status, which the refusal takes back.
     const total = lines.length + added.length;
-    if (total > 500) throw { code: 'TOO_MANY_LINES', reason: 'filled', params: { document, lines: String(total) } };
+    if (total > 500) throw { code: 'TOO_MANY_LINES', reason: hasShelves ? 'filled_shelves' : 'filled', params: { document, lines: String(total) } };
 
     // The line hook passes a line by only when its base quantity changes, and one that is taken from a single batch keeps it. Emptied
     // here in one write, such lines are passed by too: 500 of them took 24 seconds and take 8.
@@ -157,7 +195,7 @@ const fillIn = async (ctx: ActionContext<'erp_stock_movement' | 'erp_delivery' |
     for (const { line, first } of changed) await Line.update({ id: line.id, ...first });
     for (const some of inChunks(added, 100)) await Line.insert(some);
     if (added.length) await rowsOf(ctx, object).update({ id, last_line_number: last });
-    return { outcome: !without.length ? 'nothing' : left ? 'partly' : 'filled', left };
+    return { outcome: left ? 'partly' : filled ? 'filled' : 'nothing', left };
   }, { require: true });
 };
 
@@ -176,6 +214,7 @@ export const fillInMovement = (_input: unknown, ctx: ActionContext<'erp_stock_mo
     const values = changedBy(asker as Ctx & { user: { id: string } }, movement);
     if (values) await rowsOf(asker, 'erp_stock_movement').update({ id: movement.id, ...values });
   },
+  kept: ['to_shelf'],
 });
 
 /** The same of a delivery. */
@@ -206,4 +245,21 @@ export const fillInIssue = (_input: unknown, ctx: ActionContext<'erp_material_is
   capability: 'erp_enter_issues',
   refuse: ({ kind }) => { if (kind !== 'issue') throw { code: 'NOTHING_TO_FILL' }; },
   kept: ['material', 'base_unit'],
+});
+
+/** The same of a return to a supplier, whose lines name their batch already: what comes back to them can lie on several shelves by now. */
+export const fillInReturn = (_input: unknown, ctx: ActionContext<'erp_purchase_receipt', unknown>) => fillIn(ctx, {
+  object: 'erp_purchase_receipt',
+  field: 'purchase_receipt',
+  number: 'receipt_number',
+  date: 'receipt_date',
+  warehouse: 'warehouse',
+  capability: 'erp_enter_receipts',
+  refuse: ({ kind }, lines) => {
+    if (kind !== 'return') throw { code: 'NOTHING_TO_FILL', reason: 'received' };
+    const nameless = lines.find((line) => !line.item);
+    if (nameless) throw { code: 'ORDER_LINE_MISSING', params: { line: String(nameless.line_number) } };
+  },
+  refuseWithout: ({ warehouse, receipt_number }) => { if (!warehouse) throw { code: 'WAREHOUSE_MISSING', reason: 'filling', params: { document: receipt_number } }; },
+  kept: ['order_line', 'purchase_order', 'base_unit', 'returned_line', 'replacement_wanted'],
 });

@@ -73,7 +73,7 @@ describe('Stock by Warehouse', () => {
       expect(Object.keys(await stock('DESK'))).toEqual(['MAIN', 'SHOP']);
     } finally {
       await room.empty();
-      await room.stack.kernel.getService<any>('objectql').delete('erp_warehouse', { where: { id }, context: { isSystem: true } });
+      expect(await room.call('masterData', 'DELETE', `/data/erp_warehouse/${id}`)).toMatchObject({ ok: true });
     }
   });
 

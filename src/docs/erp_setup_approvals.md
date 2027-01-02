@@ -26,7 +26,7 @@ Large payments, and large bills for something else than goods, have [an approval
 | **Sales Order** | above 5,000.00: the head of sales | An order for 6,000.00 is confirmed when the head of sales has approved it. |
 | **Purchase Request** | the head of the workshop | Every request is approved before Purchasing sees it as open. |
 | **Issue** | the stock manager | Every issue is approved before it is posted, whatever its reason. |
-| **Transfer** | the stock manager | The same for goods that go to another warehouse. |
+| **Transfer** | the stock manager | The same for goods that go to another warehouse. A transfer from shelf to shelf in one warehouse asks nobody. |
 
 The amount is the total with tax, in the currency of your company. Other currencies are converted at the exchange rate of today. **Above** zero means every order. Requests, issues and transfers have no price, so all of them need the
 approval. A purchase order that has a line without a price, and a sales order whose
@@ -72,7 +72,7 @@ In a small company the owner writes orders and is also the only one who approves
 
 ## What an Approval Covers
 
-The approval is for the document as it was, or less of it. You can take lines out, order fewer pieces, buy at a lower price or sell at a higher one, and change dates, addresses, notes and batches without asking again. A new approval is
+The approval is for the document as it was, or less of it. You can take lines out, order fewer pieces, buy at a lower price or sell at a higher one, and change dates, addresses, notes, batches and shelves without asking again. A new approval is
 needed for:
 
 - another customer or supplier, or another currency

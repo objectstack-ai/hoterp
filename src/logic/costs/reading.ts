@@ -3,6 +3,7 @@ import { fromCoins } from '../amounts.js';
 import { rowsOf, type Ctx } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { many } from '../pages.js';
+import { inChunks as inParts } from '../records.js';
 
 const PAGE = 1000;
 /** Every row of which `field` is one of these, however many there are. In no order that means anything. */
@@ -37,7 +38,7 @@ export const writeAll = async (ctx: Ctx, object: AppObjectName, rows: { id: stri
   }
 };
 
-export const inParts = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+export { inParts };
 
 /** By a key, each list in the order in which its rows came. */
 export const grouped = <T>(rows: T[], key: (row: T) => string) => {
@@ -57,6 +58,9 @@ export const sortedBy = <T>(rows: T[], ...keys: ((row: T) => string | number)[])
   });
 /** A moment as a number, whichever way the driver writes it. */
 export const moment = (at: unknown) => new Date(at as string).getTime();
+type Posted = Pick<AppRecord<'erp_stock_ledger'>, 'posted_at' | 'source_document_number' | 'source_line_number'>;
+/** For `sortedBy`: the order in which rows were posted. */
+export const AS_POSTED = [(row: Posted) => moment(row.posted_at), (row: Posted) => row.source_document_number, (row: Posted) => Number(row.source_line_number)];
 /** The other way round, or now. */
 export const textOf = (time: string | number = Date.now()) => new Date(time).toISOString();
 

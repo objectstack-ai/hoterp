@@ -26,3 +26,4 @@ export { StatementPage, StatementPrint } from './statement.page.js';
 export { BatchPage, InspectionPage, InspectionPlanPage } from './quality.page.js';
 export { Complaint, HeldLabel, InspectionSheet, WaitingLabel } from './quality-prints.page.js';
 export { BlanketPurchaseOrderPage, BlanketPurchaseOrderPrint, BlanketSalesOrderPage, BlanketSalesOrderPrint } from './blanket-orders.page.js';
+export { ShelfLabel } from './shelf-label.page.js';

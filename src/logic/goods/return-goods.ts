@@ -5,6 +5,7 @@ import { pressedBy } from '../pressed.js';
 import { fromWhole, whole } from '../quantities.js';
 import { leftBehind, waitsOrHeld } from '../quality/left-behind.js';
 import { byId, inChunks, rowsById } from '../records.js';
+import { usualOnLines } from '../shelves/shelf-on-line.js';
 import { blockersOf } from '../stock/blockers.js';
 import { documentOf, postedReturnsOf, type GoodsContext, type GoodsKind, type GoodsLine } from './documents.js';
 import { orderLines } from './orders.js';
@@ -86,7 +87,9 @@ const makeReturn = async (input: Replaced | null | undefined, ctx: GoodsContext,
       [DOC.field]: made.id, line_number: i + 1, order_line: line.order_line, [DOC.order_field]: line[DOC.order_field] ?? null, item: line.item, batch: line.batch, base_unit: line.base_unit,
       ...written(line, quantity), base_quantity: fromWhole(quantity), returned_line: line.id, replacement_wanted: mayReplace(line),
     }));
-    for (const some of inChunks(drafts, 100)) await Line.insert(some);
+    // What a customer brings back is put on its usual shelf (rule 386 of docs/stages/07/design.md). Where the goods of a supplier lie by now, somebody has to say.
+    const placed = kind === 'delivery' ? await usualOnLines(ctx, drafts, original.warehouse) : [];
+    for (const some of inChunks(drafts.map((line, i) => ({ ...line, ...placed[i] })), 100)) await Line.insert(some);
     const without = wanted ? drafts.filter((line) => !line.replacement_wanted).map((line) => line.line_number).join(', ') : '';
     return { id: made.id, [DOC.number]: made[DOC.number], ...(without ? { outcome: 'without_replacement', without } : {}) };
   }, { require: true });

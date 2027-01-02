@@ -61,3 +61,5 @@ export { CostEntryLineViews, CostEntryViews, GoodsWithoutCostViews, ItemCostView
 export { AccountsClosingViews } from './accounts-closing.view.js';
 export { AccountingExportViews, ExportFileViews, ExportInvoiceRowViews, ExportMatchViews, ExportRowViews } from './accounting-export.view.js';
 export { BlanketPurchaseOrderLineViews, BlanketPurchaseOrderViews, BlanketSalesOrderLineViews, BlanketSalesOrderViews } from './blanket-order.view.js';
+export { ShelfViews } from './shelf.view.js';
+export { UsualShelfViews } from './usual-shelf.view.js';

@@ -7,6 +7,7 @@ import type { Release } from '../stock/reserved.js';
 import { sumOut, type OutOfHold } from '../quality/out-with-orders.js';
 import { numbersOf, type OrderChanges } from './order-numbers.js';
 import type { Item, Material, Operation, WorkOrder } from './work-orders.js';
+import { usualOnLines } from '../shelves/shelf-on-line.js';
 
 /**
  * What issues and returns do to the materials of a work order: rules 110 to 113 and 120 of docs/stages/04/design.md. For the actions
@@ -84,7 +85,9 @@ export const makeDrafts = async (
   const issues: AppRecord<'erp_material_issue'>[] = [];
   for (const [warehouse, lines] of made) {
     const issue = await ctx.api.object('erp_material_issue').insert({ ...besides(issues.length), kind, work_order: order.id, base_unit: order.base_unit, warehouse, issue_date: dayText(order.today), last_line_number: lines.length });
-    const numbered = lines.map((line, i) => ({ ...line, material_issue: issue.id, line_number: i + 1 }));
+    // What is brought back is put on its usual shelf (rule 386 of docs/stages/07/design.md).
+    const placed = kind === 'return' ? await usualOnLines(ctx, lines, warehouse) : [];
+    const numbered = lines.map((line, i) => ({ ...line, ...placed[i], material_issue: issue.id, line_number: i + 1 }));
     for (const some of inChunks(numbered, 100)) await ctx.api.object('erp_material_issue_line').insert(some);
     issues.push(issue);
   }

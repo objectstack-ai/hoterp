@@ -37,7 +37,7 @@ You see the tiles of what you may see. Whoever holds no stock position has *Runn
 
 ## On Hand
 
-**On Hand** has a row for each item, warehouse and batch, with the quantity in the item's base unit. What is used up is not listed.
+**On Hand** has a row for each item, warehouse and batch, and where a warehouse has [shelves](./erp_stock_shelves.md) for each shelf, with the quantity in the item's base unit. What is used up is not listed.
 
 - To find an item, press **Item** above the list and type a part of its name or its code. **Warehouse** works the same way, and both can be used together.
 - The list is in the order of the item codes, so the rows of one item stand together.
@@ -51,7 +51,8 @@ there. The pages of a warehouse and of a batch show what is in them in the same 
 ## Stock by Warehouse
 
 Open an item and press **Stock by Warehouse**. There is a row for each active warehouse, and for an inactive one while
-it still has the item or an open order.
+it still has the item or an open order. Where the warehouse has [shelves](./erp_stock_shelves.md), a row for each shelf stands below it, such as `MAIN A-01`, and `MAIN –` is what is not on a shelf. What is
+reserved and free is told for the warehouse only.
 
 | Column | Is |
 |---|---|

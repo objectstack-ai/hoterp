@@ -8,6 +8,7 @@ import { operationsOf, refuseNotReleased, type Operation, type WorkOrder } from 
 import { fromWhole, whole } from '../../quantities.js';
 import type { Received } from '../../outside/scrapped-later.js';
 import { byId } from '../../records.js';
+import { usualShelves } from '../../shelves/shelves.js';
 import { createMissingBalances, postRows, refuseInactive, type PostingRow } from '../../stock/posting.js';
 
 /**
@@ -30,9 +31,9 @@ export type OfPieces = Pick<AppRecord<'erp_inspection'>, 'work_order' | 'operati
 /** The work order as it is held, with whom it is made for. */
 export type HeldOrder = Awaited<ReturnType<typeof takeWorkOrderAndMadeFor>>;
 
-/** The row that brings pieces in names the report they were made with, as the report's own row would (rule 117). */
-const passedRow = ({ product, product_warehouse, base_unit }: WorkOrder, of: OfPieces, passed: number, date: string): PostingRow => ({
-  item: product, warehouse: product_warehouse!, batch: of.batch, unit: base_unit, quantity: fromWhole(passed), date, reason: 'made',
+/** The row that brings pieces in names the report they were made with, as the report's own row would (rule 117), and comes on the usual shelf of the product (rule 386 of docs/stages/07/design.md). */
+const passedRow = async (ctx: Ctx, { product, product_warehouse, base_unit }: WorkOrder, of: OfPieces, passed: number, date: string): Promise<PostingRow> => ({
+  item: product, warehouse: product_warehouse!, batch: of.batch, shelf: (await usualShelves(ctx, [{ item: product, warehouse: product_warehouse! }])).get(product + '|' + product_warehouse)?.shelf ?? null, unit: base_unit, quantity: fromWhole(passed), date, reason: 'made',
   source: { object: of.source_object!, record: of.source_record!, line: of.source_line!, line_number: of.source_line_number!, document_number: of.source_document_number! },
 });
 
@@ -59,7 +60,7 @@ export const roomForPieces = async (ctx: Ctx, of: OfPieces, passed: number): Pro
   refuseNotReleased(order);
   if (!(passed > 0 && isLastOf(await operationsOf(ctx, order.id), of.operation))) return;
   const into = await intoWarehouse(ctx, order, of);
-  await createMissingBalances(ctx, [passedRow(into, of, passed, dayOf(ctx, new Date()))], locksOf(passedFor(into, passed), into.product_warehouse!));
+  await createMissingBalances(ctx, [await passedRow(ctx, into, of, passed, dayOf(ctx, new Date()))], locksOf(passedFor(into, passed), into.product_warehouse!));
 };
 
 interface Move {
@@ -90,7 +91,7 @@ export const movePieces = async (ctx: Ctx, { order: made, operations, materials,
   let ledger_row: string | null = null;
   await postRows(ctx, {
     // Between two operations nothing comes in, so no closed day refuses it (rule 13). What a receipt line keeps changes as of today.
-    today, date: comesIn || received?.counts ? today : null, rows: comesIn ? [passedRow(order, of, passed, today)] : [], locks: comesIn ? locksOf(passedFor(order, passed), order.product_warehouse!) : [],
+    today, date: comesIn || received?.counts ? today : null, rows: comesIn ? [await passedRow(ctx, order, of, passed, today)] : [], locks: comesIn ? locksOf(passedFor(order, passed), order.product_warehouse!) : [],
     check: async () => {
       await write();
       await received?.write(delivered, { order, operations });

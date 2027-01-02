@@ -123,8 +123,8 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
   mayDo(ctx, 'erp_manage_production_reports');
   const id = ctx.recordId;
   const ofReport = { source_object: 'erp_production_report', source_record: id };
-  // Only the lock row of a product with batches may be missing. Pieces that were inspected can have come into several warehouses.
-  const cameIn = await allOf(ctx, 'erp_stock_ledger', { ...ofReport, batch: { $ne: null }, quantity: { $gt: 0 } });
+  // Only the lock row of a product with batches or on a shelf may be missing. Pieces that were inspected can have come into several warehouses.
+  const cameIn = await allOf(ctx, 'erp_stock_ledger', { ...ofReport, $or: [{ batch: { $ne: null } }, { shelf: { $ne: null } }], quantity: { $gt: 0 } });
   await createMissingBalances(ctx, cameIn.map((row) => ({ ...row, quantity: -row.quantity! }) as unknown as PostingRow));
   return untilHeld(ctx, async (again) => {
     const taken = await takeDocument(ctx, 'erp_production_report', id, 'posted', 'reversed');

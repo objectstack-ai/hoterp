@@ -152,7 +152,7 @@ describe('Plans, inspections and holds', () => {
     expect(await save('inspector', 'erp_inspection', inspection.id, { where_they_stand: 'Goods In, rack 3' })).toMatchObject({ ok: true });
     await room.asSystem('erp_inspection', { id: inspection.id, status: 'done' });
     expect(await save('inspector', 'erp_inspection', inspection.id, { where_they_stand: 'Rack 4' })).toMatchObject({ ok: false, status: 409 });
-    await room.asSystem('erp_hold', { id: hold.id, status: 'decided', left_quantity: 0 });
+    await room.asSystem('erp_hold', { id: hold.id, status: 'decided', left_quantity: 0, shelf: null });
     expect(await save('qualityManager', 'erp_hold', hold.id, { cause: 'Loose straps', what_we_change: 'Two straps' })).toMatchObject({ ok: true });
     expect(await save('inspector', 'erp_hold', hold.id, { cause: 'Mine' })).toMatchObject({ ok: false, status: 403 });
     expect(await one('erp_hold', hold.id)).toMatchObject({ cause: 'Loose straps' });

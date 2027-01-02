@@ -68,6 +68,8 @@ Good to know:
 | **No line needs a batch.** | Every line has one already, or its item is not kept in batches. |
 | **… at most 500 are posted at once** | A movement has at most 500 lines, those that filling in would add included. Nothing was changed. Split the movement into several, then fill in each. |
 
+In a warehouse with [shelves](./erp_stock_shelves.md#picking) the button is called **Fill In**, and fills in the shelf as well.
+
 ## What Expires Soon
 
 **Batches Expiring Soon**, under **Stock › Reports**, lists the batches that expire within 30 days, today included, with the warehouse and

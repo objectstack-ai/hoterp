@@ -1,22 +1,23 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { atMostFiveDecimals, QUANTITY } from './quantity.js';
+import { onShelf, shelfPlace } from './shelf-fields.js';
 
 /**
- * One item and batch of a count. What the system held is shown to those who post counts only, so that nobody counts
+ * One item, batch and shelf of a count. What the system held is shown to those who post counts only, so that nobody counts
  * towards it.
  */
 export const StockCountLine = ObjectSchema.create({
   name: 'erp_stock_count_line',
   label: 'Count Line',
   pluralLabel: 'Count Lines',
-  description: 'One item, and one batch of it, on a stock count.',
+  description: 'One item, and one batch of it on one shelf, on a stock count.',
   icon: 'list-checks',
   color: 'green',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
-  highlightFields: ['line_number', 'item', 'batch', 'counted_quantity', 'counted_on'],
+  highlightFields: ['line_number', 'item', 'batch', 'shelf', 'counted_quantity', 'counted_on'],
   fields: {
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.stocktake.count_number + ' · ' + string(record.line_number)` },
     stocktake: {
@@ -51,6 +52,8 @@ export const StockCountLine = ObjectSchema.create({
       descriptionField: 'expires_on',
       dependsOn: ['item'],
     },
+    shelf: { ...onShelf('stocktake.warehouse'), inlineHelpText: 'Where it was counted. Leave empty what is not on a shelf.' },
+    shelf_place: shelfPlace,
     counted_quantity: {
       ...QUANTITY,
       label: 'Counted',
@@ -79,13 +82,13 @@ export const StockCountLine = ObjectSchema.create({
       requiredPermissions: ['erp_post_count'],
       expression: F`has(record.counted_quantity) && record.counted_quantity != null && has(record.system_quantity) && record.system_quantity != null ? round((double(record.counted_quantity) - double(record.system_quantity)) * 100000.0) / 100000.0 : null`,
     },
-    // An empty batch would not collide in a unique index, so the index is on this text.
+    // As on the stock balance. An empty batch would not collide in a unique index, so the index is on this text.
     batch_key: {
       type: 'text',
-      label: 'Item and Batch',
+      label: 'Batch and Shelf',
       hidden: true,
       readonly: true,
-      expression: F`has(record.batch) && record.batch != null ? record.batch : '-'`,
+      expression: F`(has(record.batch) && record.batch != null ? record.batch : '-') + (has(record.shelf) && record.shelf != null ? '|' + record.shelf : '')`,
     },
   },
   validations: [atMostFiveDecimals('counted_quantity', 'Line {{ record.line_number }}: the counted quantity')],

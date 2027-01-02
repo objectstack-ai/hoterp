@@ -6,6 +6,7 @@ import { planForPieces } from '../quality/workshop/report.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId } from '../records.js';
 import type { Finding } from '../refusals.js';
+import { usualShelves } from '../shelves/shelves.js';
 import { namesOf } from '../stock/names.js';
 import { refuseFuture, refuseInactive, type PostingRow, type Taken } from '../stock/posting.js';
 import { placeOf } from '../stock/reserved.js';
@@ -138,7 +139,9 @@ export const planOf = async (ctx: Ctx, entered: Entered, { order, materials, ope
   report.product_warehouse = comesIn ? warehouse : null;
   refuseInactive(await byId(ctx, 'erp_warehouse', [...takes.map(({ material }) => material.warehouse), report.product_warehouse], ['code', 'active']));
   refuseFuture(report.report_date, dayText(order.today));
-  return { ...now, product, pieces, takes, isEmpty, isLast, comesIn, inspected_by, missing, batch_number: isLast && good > 0 && product.batch_tracked ? report.batch_number || order.order_number : null };
+  // Rule 386 of docs/stages/07/design.md: what it makes is put on the usual shelf.
+  const shelf = report.product_warehouse ? (await usualShelves(ctx, [{ item: order.product, warehouse: report.product_warehouse }])).get(order.product + '|' + report.product_warehouse)?.shelf ?? null : null;
+  return { ...now, shelf, product, pieces, takes, isEmpty, isLast, comesIn, inspected_by, missing, batch_number: isLast && good > 0 && product.batch_tracked ? report.batch_number || order.order_number : null };
 };
 
 /** 118: the batch that a report goes into. */
@@ -202,10 +205,10 @@ export interface Replaced {
 }
 
 /** What it moves, for the posting routine: the materials it takes, and the good pieces that come in. A report without an id gets it from `nameRows`. */
-export const rowsOfReport = ({ order, report, takes, comesIn }: Plan, batch: Batch): PostingRow[] => [
+export const rowsOfReport = ({ order, report, shelf, takes, comesIn }: Plan, batch: Batch): PostingRow[] => [
   ...rowsOfTaken(takes, { ...report, date: report.report_date }),
   ...(comesIn ? [{
-    item: order.product, warehouse: report.product_warehouse!, batch: batch && batch.id, quantity: report.good_quantity, unit: order.base_unit, date: report.report_date, reason: 'made',
+    item: order.product, warehouse: report.product_warehouse!, batch: batch && batch.id, shelf, quantity: report.good_quantity, unit: order.base_unit, date: report.report_date, reason: 'made',
     source: { object: 'erp_production_report', record: report.id!, line: report.id!, line_number: 0, document_number: report.report_number! },
   }] : []),
 ];
