@@ -1340,12 +1340,16 @@ balance has one row for each item, warehouse, batch and shelf. The stock ledger 
 - *On hand* gets the column *shelf* and the view *Not on a Shelf*, for warehouses that have shelves. *By Shelf* is the list of shelves in
   walking order, with what lies on each. *Stock by Warehouse* on an item opens the shelves below each warehouse, with on hand, waiting and
   held; what is reserved and free stands on the warehouse only.
-- On the page of a document the columns *shelf* and *to shelf* stand where a line names one, and only there. In the table where lines are
-  entered they stand for everybody, on every document whose lines can name a shelf, also in a company without shelves: the platform has no
-  condition for such a column ([#46538](https://github.com/objectstack-ai/objectstack/issues/46538)), and one that starts hidden hides the
-  shelf that a line names and is off again in the next document ([hoterp#765](https://github.com/objectstack-ai/hoterp/issues/765)). When
-  the platform has a condition, they stand there only where the document's warehouse has shelves. When the warehouse of a draft changes, the
-  shelves of its lines are emptied.
+- On the page of a document the column *shelf* stands where the document's warehouse has shelves, on a transfer where
+  one of its two warehouses has, and only there, also when no line names a shelf; on a transfer *to shelf* stands beside
+  it. A warehouse whose shelves are all inactive has none (rule 381): the page of an older document then shows no shelf,
+  and the stock ledger still does. In the table where lines are entered they stand for everybody, on every document
+  whose lines can name a shelf, also in a company without shelves: the platform has no condition for such a column
+  ([#46538](https://github.com/objectstack-ai/objectstack/issues/46538)), and one that starts hidden hides the shelf
+  that a line names and is off again in the next document
+  ([hoterp#765](https://github.com/objectstack-ai/hoterp/issues/765)). When the platform has a condition, they stand
+  there only where the document's warehouse has shelves. When the warehouse of a draft changes, the shelves of its lines
+  are emptied.
 - **To print:** the picking slip and the picking list of a work order have the shelf first and are sorted by walking order, what is not on a
   shelf at the top. The counting sheet and the slips of receipts, issues and transfers have the shelf too. The delivery note shows no shelf.
   Labels with the code of a shelf, as text and as a barcode.
