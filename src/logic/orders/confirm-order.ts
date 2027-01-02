@@ -252,7 +252,7 @@ const confirmPurchase = (ctx: Ctx, id: string, shown: Shown, anyway = false) => 
   const { order, today, confirmed, warehouses, items } = await read(ctx, id, side);
   const blankets = await takeAtConfirm(ctx, 'erp_purchase_order', order, confirmed, items);
   const twice = await orderedTwice(ctx, id, requested, confirmed);
-  if (twice.length && !anyway) refuseAll('ORDERED_TWICE', twice.map(({ named: _, ...finding }) => finding), {}, null, MOST_NAMED);
+  if (twice.length && !anyway) refuseAll('ORDERED_TWICE', twice, {}, null, MOST_NAMED);
   // Kept until the next Confirm, also when that one asks nothing.
   const confirmed_anyway = {
     confirmed_anyway_by: twice.length ? ctx.user!.id : null, confirmed_anyway_at: twice.length ? new Date().toISOString() : null,

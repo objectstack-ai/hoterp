@@ -75,6 +75,20 @@ describe('Approval of orders from a blanket order', () => {
       expect(await room.pressed(kind, order.id, 'ANNA')).toBe('went on');
     });
 
+    it('reopened and made larger, it keeps what it took while it waits', async () => {
+      const from = await agreed();
+      const order = await typed(60);
+      expect(await room.pressed(kind, order.id, 'BOSS')).toBe('went on');
+      const { ok } = await room.press(`erp_${kind}`, `erp_reopen_${kind}`, order.id, 'ANNA' as Role);
+      expect(ok).toBe(true);
+      expect(await change(order.lines[0], { quantity: 80 })).toMatchObject({ ok: true });
+      expect(await room.pressed(kind, order.id, 'ANNA')).toBe('asks BOSS');
+      expect([await room.state(side, from), await room.takes(side, order.lines[0])]).toEqual([{ agreed: 100, taken: 60, left: 40 }, 60]);
+      await room.approve(kind, order.id);
+      expect(await room.pressed(kind, order.id, 'ANNA')).toBe('went on');
+      expect(await room.state(side, from)).toEqual({ agreed: 100, taken: 80, left: 20 });
+    });
+
     it('whoever presses Call Off has written the draft, and a draft asks nobody', async () => {
       const from = await agreed();
       const by = side === 'sales' ? 'sales' : 'purchasing';

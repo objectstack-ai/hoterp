@@ -34,7 +34,7 @@ currency has no exchange rate, go to whoever approves the largest amount. A purc
 
 A company that has transfers approved should have issues approved as well.
 
-A [blanket order](./erp_sales_blanket_orders.md) never waits for an approval. The orders that are taken from it do, like any other order, also those that **Call Off** makes. An order takes its quantity from the blanket order when it is confirmed, and nothing while it waits.
+A [blanket order](./erp_sales_blanket_orders.md) never waits for an approval. The orders that are taken from it do, like any other order, also those that **Call Off** makes. An order takes its quantity from the blanket order when it is confirmed. While it waits, nothing changes there: an order that was reopened keeps what it took before.
 
 Most companies need the approval either on requests or on purchase orders above an amount. With both, somebody approves the same purchase twice.
 

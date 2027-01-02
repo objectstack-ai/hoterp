@@ -11,8 +11,6 @@ interface LineAsking {
   line: { line_number?: number | null; purchase_request_line?: string | null; ordered_quantity?: number | null; confirmed?: boolean | null; asks_request_anew?: boolean | null };
   next: { ordered_quantity: number | null };
 }
-/** `named`: the numbers of all the orders in a finding. */
-type Twice = Finding & { named: string[] };
 /**
  * Rule 46, for Confirm of the purchase order `id`: other orders count for something in the *ordered* of a request line already, and this one asks for more than they have left of it. Nothing
  * is asked where its lines ask for no more than those of them that were last confirmed for this request line have ordered: a new price or date is no new order.
@@ -21,7 +19,7 @@ type Twice = Finding & { named: string[] };
  *
  * ⛔ After `requestedBy`, which holds the requests: of two orders that are confirmed at the same moment the second one reads here what the first has ordered.
  */
-export const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: TakenRequests, asking: LineAsking[]): Promise<Twice[]> => {
+export const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: TakenRequests, asking: LineAsking[]): Promise<Finding[]> => {
   const asks = new Map<string, { now: number; before: number; lines: number[] }>();
   for (const { line, next } of asking) {
     if (!lines.has(line.purchase_request_line!)) continue;
@@ -48,7 +46,7 @@ export const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: Ta
   const items = await byId(ctx, 'erp_item', [...over.map(({ line }) => line.item), ...over.flatMap(({ drafts }) => drafts.map((line) => line.item))]);
   const units = await unitsOf(ctx, [...items.keys()]);
   const inOrder = over.sort((a, b) => compare(requests.get(a.line.purchase_request)!.request_number!, requests.get(b.line.purchase_request)!.request_number!) || a.line.line_number! - b.line.line_number!);
-  return inOrder.map(({ line, byOrder, drafts }): Twice => {
+  return inOrder.map(({ line, byOrder, drafts }): Finding => {
     const item = items.get(line.item!)!;
     const inWords = (count: number) => inDecimals(count, Number(item.decimals));
     const listOf = (counts: [order: string, count: number][]) =>
@@ -63,9 +61,8 @@ export const orderedTwice = async (ctx: Ctx, id: string, { lines, requests }: Ta
       requested: inWords(whole(line.base_quantity)), quantity: inWords(asks.get(line.id)!.now),
       lines: listed(asks.get(line.id)!.lines.sort((a, b) => a - b).map(String)), orders: listOf([...byOrder]),
     };
-    const named = [...new Set([...byOrder.keys(), ...byDraft.keys()])].map((order) => orders.get(order)!.order_number!).sort(compare);
-    if (!byDraft.size) return { reason: 'ordered', params, named };
-    return { reason: 'with_drafts', params: { ...params, drafts: listOf([...byDraft].map(([order, asked]) => [order, upToDecimals(Number(asked / 100000n), item)])) }, named };
+    if (!byDraft.size) return { reason: 'ordered', params };
+    return { reason: 'with_drafts', params: { ...params, drafts: listOf([...byDraft].map(([order, asked]) => [order, upToDecimals(Number(asked / 100000n), item)])) } };
   });
 };
 
@@ -85,11 +82,5 @@ export const namedOrders = (found: Finding[], what: 'orders' | 'drafts'): string
   return [...lines, ...(more ? [`(+${more})`] : [])].join('\n') || null;
 };
 
-/**
- * Rule 348 of docs/stages/07/design.md: with *Confirm Anyway* ticked, what the approver is told of what would have been refused, or null when nothing would. One line for each line of a request, with
- * numbers and codes only: it is stored, and people read it in either language.
- */
-export const toldOfTwice = (found: Twice[]) => {
-  const lines = found.slice(0, MOST_NAMED).map(({ params, named }) => params!.request + ' · ' + params!.request_line + ' · ' + params!.item + ': ' + named.join(', '));
-  return lines.length ? [...lines, ...(found.length > MOST_NAMED ? ['…'] : [])].join('\n') : null;
-};
+/** Rule 348 of docs/stages/07/design.md: with *Confirm Anyway* ticked, what the approver is told of what would have been refused, in the words that the order keeps when it is confirmed. Null when nothing would. */
+export const toldOfTwice = (found: Finding[]) => [namedOrders(found, 'orders'), namedOrders(found, 'drafts')].filter(Boolean).join('\n') || null;

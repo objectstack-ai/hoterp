@@ -462,23 +462,24 @@ describe('Approval of orders', () => {
   });
 
   it('rule 348: the approver reads that Confirm Anyway was ticked, and what has ordered already', async () => {
-    const { number, lines: [asked] } = await room.requested([['DESK', 10]]);
+    const { lines: [asked] } = await room.requested([['DESK', 10]]);
     const linked = (quantity: number, price: number) => buy([{ ...desks(quantity, price), purchase_request_line: asked }]);
     const first = await linked(8, 10);
     expect(await confirm(first.id)).toBe('went on');
+    const draft = await linked(3, 10);
     const { id } = await linked(20, 100);
     const press = (confirm_anyway: boolean) => room.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'ANNA' as Role, { confirm_anyway });
     expect(await press(false)).toMatchObject({ ok: false, code: 'ORDERED_TWICE' });
     expect(await room.requests('purchase_order', id)).toEqual([]);
     expect(await press(true)).toMatchObject({ ok: true, data: { outcome: 'asked' } });
-    const told = `${number} · 1 · DESK: ${first.number}`;
+    const told = `1 · DESK: ${first.number}: 8\n1 · DESK: ${draft.number}: 3`;
     expect((await order(id)).asked_although).toBe(told);
     const [{ payload_json }] = await room.requests('purchase_order', id);
     expect((typeof payload_json === 'string' ? JSON.parse(payload_json) : payload_json).asked_although).toBe(told);
     await room.approve('purchase_order', id);
     expect(await press(false)).toMatchObject({ ok: false, code: 'ORDERED_TWICE' });
     expect(await press(true)).toMatchObject({ ok: true });
-    expect((await order(id)).status).toBe('confirmed');
+    expect(await order(id)).toMatchObject({ status: 'confirmed', ordered_already: `1 · DESK: ${first.number}: 8`, drafts_asking_too: `1 · DESK: ${draft.number}: 3` });
   });
 
   it('rule 348: an order that goes on without the tick no longer says that it was ticked', async () => {
