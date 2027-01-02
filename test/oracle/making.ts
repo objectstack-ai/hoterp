@@ -463,12 +463,38 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
   type OfOrder = { order: StoredOrder; material: StoredMaterial };
   const allMaterials = (): OfOrder[] => [...orders.values()].flatMap((order) => order.materials.map((material) => ({ order, material })));
   const stillNeeded = ({ order, material }: OfOrder) => showMaterial(order, material).stillNeeded;
-  /** Rules 41 and 124: what is still needed and not yet reserved, as far as stock is free. */
-  const reserveFree = (one: OfOrder) => {
+  /** Rules 41 and 124: what is still needed and not yet reserved, as far as stock is free, and no more than `most`. */
+  const reserveFree = (one: OfOrder, most?: bigint) => {
     const { item, warehouse, reserved } = one.material;
     if (warehouse === null) return;
-    const more = smaller(stillNeeded(one) - reserved, free(item, warehouse));
+    const possible = smaller(stillNeeded(one) - reserved, free(item, warehouse));
+    const more = most === undefined ? possible : smaller(possible, most);
     if (more > 0n) set(one.material, { reserved: reserved + more });
+  };
+  /**
+   * Rule 408: asked before the issue `id` is reversed. What it gives reserves again what the draft in its place asks for, as far as it is still
+   * needed and the reversal made it free in the material's warehouse, whichever way the order reserves.
+   */
+  const reserveAgain = (id: string) => {
+    const { kind, order: number } = issueOf(id);
+    const order = orderOf(number);
+    if (!connected || kind !== 'issue') return () => {};
+    const placesOf = () => new Map(order.materials.flatMap(({ item, warehouse }) => (warehouse === null ? [] : [[keyOf(item, warehouse), free(item, warehouse)] as const])));
+    const before = placesOf();
+    return (draft: string) => {
+      if (order.status !== 'released') return;
+      const made = new Map([...placesOf()].map(([key, now]) => [key, now - before.get(key)!]));
+      const asked = new Map<number, bigint>();
+      // The draft names a material on each line.
+      for (const line of issueOf(draft).lines) asked.set(line.material!, (asked.get(line.material!) ?? 0n) + (baseOf(line) ?? 0n));
+      for (const material of order.materials) {
+        if (material.warehouse === null) continue;
+        const key = keyOf(material.item, material.warehouse);
+        const had = material.reserved;
+        reserveFree({ order, material }, smaller(asked.get(material.line) ?? 0n, made.get(key)!));
+        made.set(key, made.get(key)! - (material.reserved - had));
+      }
+    };
   };
   /**
    * Rules 44 and 124, before what a posting has done to an order goes into the ledger. What it takes of a material out of that
@@ -1909,7 +1935,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     /** For `outside.ts`, `outside-cost.ts`, `planner.ts`, `quality.ts` and `missing.ts`. */
     inside: {
       bills, orders, reports, issues, orderOf, operationOf, isLive, openOf, progress, showMaterial, isToHandOut, sentFor, activeBill, reportsOf, reportOf, reportedOf, releasedOrder,
-      checkPassedOn, checkWanted, saveIssue, saveOrder, reserveMade, settle, isNeverReleased, heldBy, checkConnected, isKnownBatch, plannedMinutes, rateOf,
+      checkPassedOn, checkWanted, saveIssue, saveOrder, reserveMade, reserveAgain, settle, isNeverReleased, heldBy, checkConnected, isKnownBatch, plannedMinutes, rateOf,
     },
   };
 }

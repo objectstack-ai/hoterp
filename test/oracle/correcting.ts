@@ -22,7 +22,7 @@ interface Kind {
   partner?: string | null;
   /** The items and warehouses of rule 408's word about counts. */
   places: { item: string; warehouse: string }[];
-  /** The number of its draft lines and what the unit of each held when it was posted. */
+  /** The number of its draft lines and what the unit of each held when it was posted. A bill asks rule 51 instead. */
   held: { line: number; perUnit: bigint }[];
   rights: Act[];
   /** What only *Correct* refuses. */
@@ -165,7 +165,9 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
       reverse: (as: string, day: Day, by: PermissionSet[]) => making.calls.reverse(id, as, { date: day, by }),
       draft: (as: string, day: Day) => {
         const { reverses: _, at: _at, ...entered } = issue;
-        issues.set(as, { ...entered, id: as, date: day, status: 'draft', posted: [], lines: structuredClone(lines) });
+        // The material that each line was posted on, also where nobody had named it: what is used stays on that line of the order.
+        const named = structuredClone(lines).map((line) => ({ ...line, material: posted.find((one) => one.line === line.line)!.material }));
+        issues.set(as, { ...entered, id: as, date: day, status: 'draft', posted: [], lines: named });
       },
       delete: (as: string) => void making.calls.deleteIssue(as),
       lines: () => lines,
@@ -191,25 +193,30 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
     const bill = bills.inside.billOf(id);
     const { side, kind, date, status, partner, due } = bill;
     return {
-      date, status, partner, isMoney: true, places: [], held: bill.posted.flatMap(({ line, unit, perUnit }) => (unit === null || perUnit == null ? [] : [{ line, perUnit }])),
+      date, status, partner, isMoney: true, places: [], held: [],
       rights: ['reverse a bill or payment', side === 'sales' ? 'write a sales bill' : 'write a purchase bill'], check: () => {},
       reverse: (as, day, by) => bills.calls.reverseBill(id, as, { date: day, by }), attempt: attemptMoney(bills.inside.tryReverse, id),
       draft: (as, day) => {
         const different: number[] = [];
         const lines = bill.lines.map((line) => {
           const { goods: named, unit } = line;
-          // Rule 51: what the unit held then stays with the line until it is saved anew.
-          const perUnit = bill.posted.find((one) => one.line === line.line)?.perUnit ?? line.held;
+          // Rule 51: what the unit held then stays with the line until it is saved anew. In that of the line it names nobody asks.
+          const first = bill.posted.find((one) => one.line === line.line);
+          const perUnit = first?.perUnit ?? line.held;
+          // The first document was posted with another number for the unit than the line it names has: so much more or less is billed now.
+          const asNamed = bills.inside.holdsAsNamed(line, unit, true);
+          const isOther = first !== undefined && asNamed !== undefined && stock.baseOf({ item: line.item!, quantity: line.quantity!, unit: unit! }, asNamed) !== first.base;
+          if (isOther) different.push(line.line);
           if (side !== 'sales' || kind !== 'bill' || named === null || !('order' in named)) return { ...line, held: line.held === null ? null : perUnit };
-          const anew = { price: bills.inside.priceFrom(named, unit!, bill), discount: bills.inside.agreedOn(named).discount, taxRate: bills.inside.taxRateFrom(named, side, partner) };
-          if (anew.price !== line.price || anew.discount !== line.discount || anew.taxRate !== line.taxRate) different.push(line.line);
+          const anew = { price: bills.inside.priceFrom(named, unit!, { ...bill, corrects: true }), discount: bills.inside.agreedOn(named).discount, taxRate: bills.inside.taxRateFrom(named, side, partner) };
+          if (!isOther && (anew.price !== line.price || anew.discount !== line.discount || anew.taxRate !== line.taxRate)) different.push(line.line);
           return { ...line, held: perUnit, item: bills.inside.itemOn(named), ...anew };
         });
         // Rule 409: a due date stays with its date, and that of a supplier's bill also with a later one.
         const isDue = due !== null && (day === date || (side === 'purchase' && due >= day));
         const draft = {
           ...bill, id: as, date: day, lines, due: due === null || isDue ? due : side === 'purchase' || kind === 'opening' ? day : bills.inside.dueBy(day, bill.terms),
-          status: 'draft' as const, reverses: null, accepted: null, approval: null, posted: [], taxes: [], net: 0n, total: 0n, company: 0n, exchange: null, turn: 0,
+          status: 'draft' as const, reverses: null, corrects: true, accepted: null, approval: null, posted: [], taxes: [], net: 0n, total: 0n, company: 0n, exchange: null, turn: 0,
         };
         bills.inside.put({ ...draft, approvalState: approvals.stateOf(null, bills.inside.askedOf(draft)) });
         return different;
@@ -290,7 +297,7 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
     for (const right of kind.rights) allow(by, right);
     if (kind.status === 'posted') kind.check();
     const date = given ?? proposed(id, kind, by);
-    const reserve = documents.has(id) ? reserveAgain(id) : () => {};
+    const reserve = documents.has(id) ? reserveAgain(id) : issues.has(id) ? making.inside.reserveAgain(id) : () => {};
     const matches = kind.isMoney ? owed.inside.books.matches.filter(({ undone, items }) => undone === null && items.some((item) => owed.inside.itemOf(item).document === id)).map(({ number }) => number) : [];
     const costEntries = kind.isMoney ? [] : costs.entriesOn(id);
     const reversal = `${id}, reversed for ${as}`;
@@ -300,7 +307,7 @@ export function createCorrecting({ stock: { calls: stockCalls, inside: stock }, 
       return isGone ? { ...done, says: `${done.says}. Enter the difference as a receipt or an issue of its own` } : done;
     }
     const lines = kind.draft(as, date) ?? [];
-    reserve();
+    reserve(as);
     if (kind.held.length > 0) {
       const wrote = new Map(find(as)!.lines().map((line) => [line.line, written(line)]));
       held.set(as, new Map(kind.held.map(({ line, perUnit }) => [line, { wrote: wrote.get(line)!, perUnit }])));
