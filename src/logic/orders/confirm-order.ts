@@ -261,8 +261,8 @@ const confirmPurchase = (ctx: Ctx, id: string, shown: Shown, anyway = false) => 
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, PURCHASE_ORDER, { order, confirmed, onOrder });
   Object.assign(onOrder, await approvalOfOrder(ctx, press, PURCHASE_ORDER, { order, confirmed, onOrder, today, tell: { asked_although: confirmed_anyway.ordered_already, asked_although_drafts: confirmed_anyway.drafts_asking_too } }));
-  // What an earlier request has told the approver is not true of an order that goes on without the tick.
-  if (!anyway && order.asked_although) Object.assign(onOrder, { asked_although: null, asked_although_drafts: null });
+  // What an earlier request has told the approver is not true of an order that would not have been refused, ticked or not.
+  if (!twice.length && order.asked_although) Object.assign(onOrder, { asked_although: null, asked_although_drafts: null });
   await writeLines(ctx, side, confirmed);
   await blankets.write();
   await writeRequested(ctx, requested);
