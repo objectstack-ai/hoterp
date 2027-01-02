@@ -21,6 +21,7 @@ const MAY_BE_FILLED_IN: Record<string, string> = {
   'erp_sales_order.to_go_on': 'new: whether it is approved and has not gone on yet, which is no on every document from before (rule 348)',
   'erp_purchase_request.to_go_on': 'new: whether it is approved and has not gone on yet, which is no on every document from before (rule 348)',
   'erp_stock_movement.to_go_on': 'new: whether it is approved and has not gone on yet, which is no on every document from before (rule 348)',
+  'erp_settings.own_documents_too': 'new: whether approvers decide their own documents, which is no in every company from before (rule 345)',
 };
 /** When a job was last at something: no part of what was posted, and written anew after a restart too. ⛔ Only such moments, never an amount, a quantity or a state, and only forward: one that became empty or earlier is a difference. */
 const MOVES_ON: Record<string, string> = {
