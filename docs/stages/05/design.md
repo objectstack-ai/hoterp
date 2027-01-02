@@ -429,20 +429,24 @@ These rules use the words of stage 3, rules 73 to 81, and of stage 4, rules 129 
      cost, and the rest *expected* at the cost row of the order line. The sum is dated and written like the rows of rule 74, but in
      `erp_outside_cost`, because it values no goods in stock. No cost is set for such a line and none is added to it (rules 75 and 76):
      without a price it costs nothing until the order gets one or the bill comes, and the work order says so.
-292. A work order costs its outside work too: rule 129 adds the rows of its operations. The value rows of what it made get a third kind,
-     *outside*, beside *material* and *work*. The expected amount of rule 130 is the sum over its outside operations of *to make* × the cost
-     of one on the purchase order line for the operation that was confirmed last, open or not, as rule 74 has it for an order line, one that
-     was deleted, whose *ordered* is 0 or whose order is cancelled left out; if there is none or it has no price, the supplier's price (rule
-     28), without tax, at today's rate; else zero, in which case the order says so. It is worked out after a Release and it alone again
-     after every Confirm of a line for the operation, and after such a line is deleted or its order cancelled; reports valued before keep
-     theirs, and a run that meets such a Confirm, deletion or cancellation together with a report that it has not valued yet works out the
-     amount first, as it does for a new Release (rule 130). Both hold also when a price is corrected after the work is done: then the
-     expected cost of the rest
-     changes until Finish settles it.
-     Finish settles it as rule 131 does the others, and a bill that comes after Finish is a later change of cost. The rows *outside* of a
-     report are marked *expected* like the other two (rule 130); what a Finish adds is not. On these three kinds the mark says that the row
-     comes from the work order's expected amounts (rules 130 and 292), and it stays on the row also after Finish. On the kind *price*, and
-     in `erp_outside_cost`, it says that the goods or the work are not billed or settled outside yet (rules 74, 75 and 291).
+292. A work order costs its outside work too: rule 129 adds the rows of its operations. The value rows of what it made
+     get a third kind, *outside*, beside *material* and *work*. The expected amount of rule 130 is the sum over its
+     outside operations of *to make* × the cost of one on the purchase order line for the operation that was confirmed
+     last, open or not, as rule 74 has it for an order line, one that was deleted, whose *ordered* is 0 or whose order
+     is cancelled left out; if there is none or it has no price, the supplier's price (rule 28), without tax, at today's
+     rate; else zero, in which case the order says so. A supplier's price in a currency that has no rate on that day
+     counts as no price: nobody guesses a rate. A rate that is entered later works nothing out by itself; the Confirm of
+     the purchase order for the operation does, and it is refused without a rate (stage 3, *What changes in stages 1 and
+     2*, as rule 55 has it for a bill). It is worked out after a Release and it alone again after every Confirm of a
+     line for the operation, and after such a line is deleted or its order cancelled; reports valued before keep theirs,
+     and a run that meets such a Confirm, deletion or cancellation together with a report that it has not valued yet
+     works out the amount first, as it does for a new Release (rule 130). Both hold also when a price is corrected after
+     the work is done: then the expected cost of the rest changes until Finish settles it. Finish settles it as rule 131
+     does the others, and a bill that comes after Finish is a later change of cost. The rows *outside* of a report are
+     marked *expected* like the other two (rule 130); what a Finish adds is not. On these three kinds the mark says that
+     the row comes from the work order's expected amounts (rules 130 and 292), and it stays on the row also after
+     Finish. On the kind *price*, and in `erp_outside_cost`, it says that the goods or the work are not billed or
+     settled outside yet (rules 74, 75 and 291).
 293. In rule 89 *production* holds outside work through what was made. Two lines of their own, *outside work received, not billed* and
      *outside work billed, not received*, have the *expected* part at the end and what is billed beyond the pieces kept (rule 74); neither
      is in the lines for goods. In the cost journal (rule 91) the change of the first goes to the account of *received, not billed*, as for
@@ -514,8 +518,9 @@ No set is added.
 - **To print:** the purchase order for outside work names the work order, the operation, its instructions and the product. The shipping
   note for a supplier is the print of the issue: pieces, materials with their batches, the supplier's address, the purchase order.
 - **Receive** (rule 36) and *To receive* show outside lines like goods. On a phone good and scrapped pieces are typed on the line.
-- **Home:** suggestions that should be ordered or started by today, late ones, outside work of which something is on order and that was
-  expected before today, a plan that is older than two days or failed.
+- ***Purchasing Overview* and *Production Overview*:** suggestions to order by today and late ones on the first,
+  suggestions to start by today and late ones on the second; on both, outside work of which something is on order and
+  that was expected before today, and a plan that is older than two days or failed.
 - *Calculate*, the lists of the plan, *Order*, *Make* and *Order Outside Work* are offered to an AI agent through MCP as in stage 1.
 - **Manual:** how to choose between level and need; that a plan is as good as the dates on the orders; the first run (most items get *too
   early* or *not needed* until old orders are closed); that every draft counts, so drafts nobody wants are deleted; that a suggestion for

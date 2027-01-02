@@ -245,22 +245,28 @@ The end of the period changes no status and no number. *Left* then says what was
 
 **Orders from it**
 
-324. **Which line an order line is taken from.** When an order line gets its item, by a person, an import or an action such as Order or
-     Copy, and names no blanket order line, the app looks for one: of the order's customer or supplier, in its currency, with that item, on
-     a blanket order that runs on the order date, with something left after what the other lines of the same order whose link was never
-     confirmed ask of it. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not
-     matter. Lines that one import brings in the same 200 rows do not count each other, because none of them is saved yet when
-     the app looks; Confirm settles it
-     (rule 326). A line that was there before counts as it is after the change when the same import changes it, when both stand
-     in the same 200 rows of the file, which an import saves together, changes first; later changes are not seen, earlier new
-     lines count as saved ([tried](trials.md#part-7b-blanket-orders)). The app looks again only when
-     the item is changed, and when the customer or supplier of a draft is (below). A person can
-     choose another one, or empty the field on a line that is saved; it then stays empty. One that a person chooses is refused at the save
-     unless its blanket order has been confirmed at some time and it has the order's customer or supplier, its currency and the line's item.
-     When the customer or supplier of a draft changes, its lines name none any more, and the app looks again for each, in the order of their
-     numbers, as for a new line. A new order date changes no link; Confirm checks it. A line that has been confirmed goes on naming the
-     blanket order line it named at its last Confirm. One that named none then can be given one on a reopened order, and that one can be
-     changed or emptied until the next Confirm, which checks all that it takes.
+324. **Which line an order line is taken from.** When an order line gets its item, by a person, an import or an action
+     such as Order or Copy, and names no blanket order line, the app looks for one: of the order's customer or supplier,
+     in its currency, with that item, on a blanket order that runs on the order date, with something left after what the
+     other lines of the same order whose link was never confirmed ask of it. Of several it takes the one whose period
+     ends first, then the lower number. How much the line asks for does not matter. Lines that one import brings in the
+     same 200 rows do not count each other, because none of them is saved yet when the app looks; Confirm settles it
+     (rule 326). A line that was there before counts as it is after the change when the same import changes it, when
+     both stand in the same 200 rows of the file, which an import saves together, changes first; later changes are not
+     seen, earlier new lines count as saved ([tried](trials.md#part-7b-blanket-orders)). A line that comes back from the
+     recycle bin comes back as it was (rule 25a of stage 1). Where it names none, the app looks for none, also when a
+     blanket order has been confirmed since, and a person can choose one. Where it names one, that one is checked as
+     when a person chooses it. A price that the line has stays, with its discount; a line that comes back without a
+     price gets one as a line that is saved with an empty price does (rule 327): the agreed price and the agreed
+     discount where its blanket order line runs on the order date and fits, otherwise the price of rule 28 and the
+     discount 0. The app looks again only when the item is changed, and when the customer or supplier of a draft is
+     (below). A person can choose another one, or empty the field on a line that is saved; it then stays empty. One that
+     a person chooses is refused at the save unless its blanket order has been confirmed at some time and it has the
+     order's customer or supplier, its currency and the line's item. When the customer or supplier of a draft changes,
+     its lines name none any more, and the app looks again for each, in the order of their numbers, as for a new line. A
+     new order date changes no link; Confirm checks it. A line that has been confirmed goes on naming the blanket order
+     line it named at its last Confirm. One that named none then can be given one on a reopened order, and that one can
+     be changed or emptied until the next Confirm, which checks all that it takes.
 325. **What a line takes.** Confirm of the order sets it to *ordered* less what came back for good (*returned* − *to be replaced*), never
      below zero. Close sets it to *net delivered*, and so does whatever changes *delivered* or *returned* of a closed order afterwards: a
      return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). That is so on a cancelled blanket order too: when
@@ -455,7 +461,7 @@ somebody switches it on. *Confirm*, *Submit* and *Post* stay the buttons they ar
 |---|---|
 | `erp_approval_rule` | kind of document, above (an amount in the company currency), approvers (one or more people), active |
 | Settings, new field | *their own documents too* (off at first): approvers may approve what they wrote or asked for themselves. One switch for all kinds |
-| `erp_sales_order`, `erp_purchase_order`, `erp_purchase_request`, `erp_stock_movement`, new fields | approval, asked by, asked at, asked of (people); *what is asked for*, and whether *their own documents too* was on when it was asked; *what was approved*, by whom, when, and whether the switch was on, and whoever approved was an approver of the row that counted, when the button approved it or asked for it; *what went on last*; *changed by* (people, rule 345). The three versions hold the document as rule 346 compares it |
+| `erp_sales_order`, `erp_purchase_order`, `erp_purchase_request`, `erp_stock_movement`, new fields | approval, asked by, asked at, asked of (people); *what is asked for*, whether *their own documents too* was on when it was asked, and through whom each substitute was asked (rule 345); *what was approved*, by whom, when, and whether the switch was on, and whoever approved was an approver of the row that counted, when the button approved it or asked for it; *what went on last*; *changed by* (people, rule 345). The three versions hold the document as rule 346 compares it |
 | `erp_purchase_request_line`, new field | that Purchasing set its item (rule 346) |
 
 *Approval* is the answer to the last request: empty, *pending*, *approved*, *rejected* or *withdrawn*. Whether an approval holds is read
@@ -501,50 +507,70 @@ The states of the four documents stay. Beside them:
      ends the request. It does not come back from the recycle bin then: the platform refuses to restore a document that was deleted while it
      waited, and says to enter it again (rule 25a). An asking button pressed
      again, by anybody, while the request is open is refused, and the refusal names who is asked.
-345. **Who decides.** One of those who were asked approves, and may add words, or rejects and says why; the platform takes no rejection
-     without words. Both are done in the platform's inbox. The first answer counts. Rejected, the document can be changed and the button
-     pressed again. A request for approval that is rejected or taken back changes nothing of an approval given before it: the document as it
-     was approved then still goes on without a question. Whoever *wrote* a document is who created it, for a draft that the app made who
-     pressed the button that made it, and everybody who has changed it or one of its lines since it last went on; the hook that guards a
-     draft keeps them in *changed by*. An approver of the row that counts, active and still *Approver*, who presses the asking button on a
-     document that others wrote and that does not wait approves it by that: it goes on at once, and the button keeps it as *what was
-     approved*, with their name and the time, without a request. The press approves what the page showed: the window names the
-     total with tax and its currency, or the number of lines of a request or a movement, as the page had them. Such a press, of
-     Confirm, Submit and Post alike, is refused as *just changed*, and asks to read the document again, when its *last changed*
-     is not the one the page had, whatever moved it, also with the same total. So it is when the total with tax as Confirm would
-     set it, in the order's currency, is not the one the window names; the draft then keeps tax rates, tax and total as Confirm
-     works them out, and that makes nobody a writer, and moves *last changed* like any other write. A
-     press that would approve nothing is not refused for this. The answer names what was approved;
-     on a purchase order it also names the lines without a price, the first ten of them, because the total leaves them out (rule
-     342). A press that would approve the document and does not say what the page showed, as on several documents ticked in a
-     list, or over the API without the values that the window carries, approves nothing: the document stays as it is, and the
-     answer names it and says to open it and press there; pressed on its page, it asks to read the page again. A press that would approve
-     nothing is not held to what a page showed:
-     from a list or over the
-     API it goes on, asks or is refused as from a page (rules 343, 344 and 349). While an approval holds by rule 346 or 347,
-     pressing approves nothing new:
-     the document goes on with the approval it has. While *their own documents too* is on in Settings, an approver of the row that counts is
-     taken as if somebody else had written the document: by pressing they approve it, and when somebody else presses they are asked and
-     their answer counts. In every other case whoever wrote the document and whoever asks do not decide it. They are not asked; if nobody is
-     left, the button is refused and says that the row needs another approver. When a request reaches one of the two all the same, handed on
-     or as a substitute, their answer does not count. Neither does the answer of somebody who is no *Approver*. The next press says so and
-     asks again; the document then has no approval, an older one included. This is read at every press, as things are then. An approval
-     counts only as long as whoever gave it is active, still holds *Approver* or administers the organization, and has not become a writer
-     of the document, unless they were an approver of the row that counted and *their own documents too* was on. Both are read as they were
-     when the button approved it or asked for it, and kept with the approval, so nothing changes for it when the switch is turned off later,
-     or when another row counts by now because an exchange rate has moved. Who is in the row is
-     not read again (rule 350), and what went
-     on still counts (rule 347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who
-     is away, and its handing on, stay; the page names who is asked now. The manual says to name a substitute who holds *Approver*, and the
-     answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks the administrators of
-     the organization, who can also decide any request, and hand on one that they were not asked about, unless they wrote the
-     document or asked for it, so that it does not lie while somebody is away; the platform does not stop those two, so when
-     they handed it on as administrator no answer counts: the next press says so and asks anew, as when a request reached one of
-     the two; whether the answer of whoever gets it
-     counts is read as for everybody. An administrator's own answer
-     counts without the position
-     *Approver*, but not on a document that they
-     wrote. That is a role of the platform and not the position *HotERP Administrator*.
+345. **Who decides.** One of those who were asked approves, and may add words, or rejects and says why; the platform
+     takes no rejection without words. Both are done in the platform's inbox. The first answer counts. Rejected, the
+     document can be changed and the button pressed again. A request for approval that is rejected or taken back changes
+     nothing of an approval given before it: the document as it was approved then still goes on without a question.
+     Whoever *wrote* a document is who created it, for a draft that the app made who pressed the button that made it,
+     and everybody who has changed it or one of its lines since it last went on; the hook that guards a draft keeps them
+     in *changed by*. An approver of the row that counts, active and still *Approver*, who presses the asking button on
+     a document that others wrote and that does not wait approves it by that: it goes on at once, and the button keeps
+     it as *what was approved*, with their name and the time, without a request. The press approves what the page
+     showed: the window names the total with tax and its currency, or the number of lines of a request or a movement, as
+     the page had them. Such a press, of Confirm, Submit and Post alike, is refused as *just changed*, and asks to read
+     the document again, when its *last changed* is not the one the page had, whatever moved it, also with the same
+     total. So it is when the total with tax as Confirm would set it, in the order's currency, is not the one the window
+     names; the draft then keeps tax rates, tax and total as Confirm works them out, and that makes nobody a writer, and
+     moves *last changed* like any other write. A press that would approve nothing is not refused for this. The answer
+     names what was approved; on a purchase order it also names the lines without a price, the first ten of them,
+     because the total leaves them out (rule 342). A press that would approve the document and does not say what the
+     page showed, as on several documents ticked in a list, or over the API without the values that the window carries,
+     approves nothing: the document stays as it is, and the answer names it and says to open it and press there; pressed
+     on its page, it asks to read the page again. A press that would approve nothing is not held to what a page showed:
+     from a list or over the API it goes on, asks or is refused as from a page (rules 343, 344 and 349). While an
+     approval holds by rule 346 or 347, pressing approves nothing new: the document goes on with the approval it has.
+     While *their own documents too* is on in Settings, an approver of the row that counts is taken as if somebody else
+     had written the document: by pressing they approve it, and when somebody else presses they are asked and their
+     answer counts. In every other case whoever wrote the document and whoever asks do not decide it. They are not
+     asked, but for an administrator who wrote the document where the administrators are asked (below); if nobody is
+     left, the button is refused and says that the row needs another approver. When a request reaches one of the two all
+     the same, handed on or as a substitute, their answer does not count, and neither does any answer once one of the
+     two has handed it on, as administrator or from a place they were given. A place that passes to the substitute of
+     one of the two counts as handed on by them, however long ago the substitute was named: everybody names their own
+     substitute, alone and at any time. So no answer counts that is given from a place which came through one of the
+     two, by hand or as a substitute. Where *their own documents too* was on when the request was asked for, somebody
+     who was then an approver of the row that counted and hands on their own place, whose place passes to their
+     substitute, or through whom the place of another approver of the row passes, is not one of the two, also when the
+     switch is turned off later, and whether an answer counts is read as for everybody. The answer of somebody who is no
+     *Approver* does not count either. The next press says so and asks again; the document then has no approval, an
+     older one included. This is read at every press, as things are then. An approval counts only as long as whoever
+     gave it is active, still holds *Approver* or administers the organization, and has not become a writer of the
+     document, unless they still hold *Approver*, were an approver of the row that counted, and *their own documents
+     too* was on. The last two are read as they were when the button approved it or asked for it, and kept with the
+     approval, so nothing changes for it when the switch is turned off later, or when another row counts by now because
+     an exchange rate has moved. Who is in the row is not read again (rule 350), and what went on still counts (rule
+     347). Somebody who is inactive or no longer *Approver* is not asked. The platform's substitute for somebody who is
+     away, and its handing on, stay; the page names who is asked now. Nobody is asked through one of the two: an
+     approver of the row whose place would pass to one of the two, or through one of them to somebody else, by the
+     substitutes as they are at the press, is not asked, and the other approvers of the row are. Where nobody of the row
+     is left to ask, and at least one of its approvers is left out only because of a substitute, the button names
+     nobody, and the platform asks the administrators of the organization, as where it finds nobody for another reason:
+     all of them but whoever asks, each in person and not through a substitute. One of them who wrote the document is
+     asked too; their answer does not count, and the answer of the press names those who can decide. Where every
+     administrator wrote the document or asks for it, the press is refused and says what to do: add another approver to
+     the row, or have the approver who is away name another substitute. The answer names who is away, whose substitute
+     wrote the document or asks for it, and who is asked. Through whom each substitute was asked is kept with the
+     request as it was at the press: a substitute who is named or taken away while the document waits moves nothing, and
+     whoever does not want to wait takes the request back and presses again. Whether somebody on that way is one of the
+     two is read at every press, as things are then. The manual says to name a substitute who holds *Approver*, and the
+     answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks
+     the administrators of the organization, who can also decide any request, and hand on one that they were not asked
+     about, unless they wrote the document or asked for it, so that it does not lie while somebody is away; the platform
+     does not stop those two, and no answer counts when they handed it on as administrator, as said above, also while
+     *their own documents too* is on. Whether the answer of whoever gets it counts is read as for everybody. An
+     administrator's own answer counts without the position *Approver*, but not on a document that they wrote, also
+     while *their own documents too* is on: the switch is for whoever holds *Approver* when the button reads it. That is
+     a role of the platform and not the position *HotERP Administrator*.
 346. **What an approval covers.** It covers the document as it was last approved, or less of it. It holds as long as all of this is so:
 
      | On | What has to be |
@@ -628,7 +654,7 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 ### Screens
 
 - **Menu:** *Approvals*, the rows, stands beside *HotERP Settings* under *Master Data*. What waits for somebody is in the platform's inbox
-  of approvals; the Homes of HotERP get no list of their own.
+  of approvals; the overviews of HotERP get no list of their own.
 - The page of a document that waits says at its top who is asked and since when. *Approve* and *Reject* are in the inbox, where the notice
   leads. *Stop Asking*, which the platform calls *Recall*, stands on the page of the document for everybody who may press it, and in the
   inbox for whoever asked. The requests of the document, with their words, are on its tab *Approvals*.
@@ -688,28 +714,32 @@ written all the same; rule 346 compares nothing of it.
 
 | Missing in the platform | Until then |
 |---|---|
-| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | closed in the version of 29 December, and not used: the button looks at who decided, and at an administrator who handed it on (rule 345) |
+| Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | closed in the version of 29 December, and not used: the button looks at who decided, and at who handed it on (rule 345) |
+| The steps by which a place passes to a substitute are kept on the request only as text, without the two people as fields, and a step cannot ask somebody without their substitute | the button reads the substitutes itself at the press, names no approver whose place would pass to one of the two or through one, and keeps through whom each substitute was asked (rule 345) |
 
 What the page showed is carried by the window as a value of the record that the person sees and cannot change, which the platform has: the
 total or the number of lines, and *last changed*, which every change of a line moves on the document too.
 
-To try in the skeleton PR: that a colleague who may change the document takes the request back, from the page of the document too, and whom
-the platform counts as able to change a document of each of the four kinds; how the page knows, before the press, that it would approve
-(first to try: what the platform can fill in for each
-reader when a record is read); that *Confirm* stays for somebody who confirms and may not read the total, because a window that takes the
-total from its field takes the button from them; an approval of an order on PostgreSQL with two people pressing at once; that a window
-opened after another
-person's change, from a page read before it, carries the older *last changed*; how the button knows who handed a request on; a flow that
-fails to start; a server that
-stops between the write of *pending* and the opening of the request; a second press before the request of the first has opened, and one in
-the moment after a request is decided: neither takes the document for one that a server left behind; how the button knows that an agent
-pressed for a person; that somebody who reads an order without prices finds no total and none of the three kept versions in its requests, on
-the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines add to a list of orders and to each request; that who
-created a document cannot be set by an import, the API or a change of owner; how the button knows an administrator of the organization; the
-view *Approved, to Go On*, which has to compare two times; *Send back* in the inbox, which this part does not offer; the buttons on a phone;
-that an approver reads nothing beyond the table above over the API and MCP; a hook that asks for the position of a person who is chosen in a
-row; a delivery of another order that cuts the reservation of a reopened order that waits, and a bill that writes *billed* on its lines, in
-the moment after a decision; that a request shows the approver a sentence that the button wrote; what the four flows add to every save.
+To try in the skeleton PR: that a colleague who may change the document takes the request back, from the page of the
+document too, and whom the platform counts as able to change a document of each of the four kinds; how the page knows,
+before the press, that it would approve (first to try: what the platform can fill in for each reader when a record is
+read); that *Confirm* stays for somebody who confirms and may not read the total, because a window that takes the total
+from its field takes the button from them; an approval of an order on PostgreSQL with two people pressing at once; that
+a window opened after another person's change, from a page read before it, carries the older *last changed*; how the
+button knows who handed a request on; that the button finds the same way as the platform with two substitutes at once,
+one outside the organization, a circle or a long chain; a substitute that begins or ends between the press and the
+opening of the request; a flow that fails to start; a server that stops between the write of *pending* and the opening
+of the request; a second press before the request of the first has opened, and one in the moment after a request is
+decided: neither takes the document for one that a server left behind; how the button knows that an agent pressed for a
+person; that somebody who reads an order without prices finds no total and none of the three kept versions in its
+requests, on the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines add to a list of orders
+and to each request; that who created a document cannot be set by an import, the API or a change of owner; how the
+button knows every administrator of the organization, as the platform counts them; the view *Approved, to Go On*, which
+has to compare two times; *Send back* in the inbox, which this part does not offer; the buttons on a phone; that an
+approver reads nothing beyond the table above over the API and MCP; a hook that asks for the position of a person who is
+chosen in a row; a delivery of another order that cuts the reservation of a reopened order that waits, and a bill that
+writes *billed* on its lines, in the moment after a decision; that a request shows the approver a sentence that the
+button wrote; what the four flows add to every save.
 
 **For the test kit.** After every test: no document with *pending* is confirmed, submitted or posted; every document that waits has exactly
 one open request, and every open request a document that waits; *what was approved* on a document is what its last approved request asked
@@ -1144,11 +1174,14 @@ Names carry `erp_`. "Unique" means within one organization.
 | `erp_shelf` | warehouse, code (unique in its warehouse, at most 20 characters), name (optional), stands in (another shelf of the same warehouse, optional), walk number (a whole number from 0 to 999,998, optional), active. Its code is saved as the other codes of stage 1: in capitals, without spaces around it, and holds no space. Written by the app: its *place* in the walking order (a text), its path, such as *A / A1*, its *full code* (unique; the warehouse's code, a space and its own, such as `MAIN A1`), by which an import names it, and *used* (rule 381) |
 | `erp_usual_shelf` | item, warehouse, shelf. One row for each item and warehouse |
 
-New fields, all empty where there are no shelves but for the place of a line, which is then `000000`: *shelf* on the lines of stock
-movements, deliveries, purchase receipts, material issues, counts and conversions (part 7D), on inspections and holds, on the stock ledger
-and on the stock balance; the shelf's *place* on those lines only, written when the line is saved; *to shelf* on the line of a transfer;
-*shelf* on a count, which narrows it. The stock balance has one row for each item, warehouse, batch and shelf. The stock ledger gets the
-reason *moved within*.
+New fields, all empty where there are no shelves but for the place of a line, which is then `000000`: *shelf* on the
+lines of stock movements, deliveries, purchase receipts, material issues, counts and conversions (part 7D), on
+inspections and holds, on the stock ledger and on the stock balance; the shelf's *place* on those lines only, written
+when the line is saved; *to shelf* on the line of a transfer; *shelf* on a count, which narrows it. A count also gets
+*posted anyway*: who, when, and the lines about which Post had asked, each with what was counted, what the system held there
+and what it held on the other side (rule 393); empty where nothing was asked. Who and when are read by whoever reads the
+count; the lines and their quantities by managers only, as the system's quantity on a line is (stage 1). The stock
+balance has one row for each item, warehouse, batch and shelf. The stock ledger gets the reason *moved within*.
 
 ### Rules
 
@@ -1199,25 +1232,30 @@ reason *moved within*.
      and the shelves share what is taken, each up to its *usable here*. A report writes every balance row of the material's item in the
      warehouse that has stock when it is read, unchanged where it takes nothing, in the one sorted list: how much each shelf gives is known
      only when all are held. What comes onto another shelf in that instant is not taken.
-388. **Counting.** A count can be for one shelf with everything under it. *Load Stock* then loads what lies there, and a line that is added
-     by hand names one of these shelves. An item and batch has one line for each shelf. Rules 19 to 23 look at the item, warehouse, batch
-     **and shelf**. So others go on working on the other shelves, and nothing they do there asks for a new count, with two exceptions. A
-     movement entered late (rules 22 and 22a) may have taken goods that lay on another shelf on its day, because rule 390 lets it name
-     today's shelf. A reversal writes on the shelves of its original (rule 391), and the goods may have been moved and counted on another
-     shelf since. For these two both rules look at the item, warehouse and batch. They ask for a new count of that item's lines on every
-     shelf. And when one of those balances was last counted, or a draft count holds a counted line of them, with a counting that rule 22a
-     means (on or after the date of the late movement; at or after the posting of the movement that is reversed), every balance of the item,
-     warehouse and batch that the posting itself writes, that has stock after the posting, or that has such a counting, is to be counted
-     again, also at zero on hand. A row that the posting writes only as the lock does not count as one that it writes: it is marked when it
-     has stock after the posting or such a counting, and only then. A shelf on which the system has nothing, and that is none of these, is
-     not asked for, also where goods were carried there unseen; a count of the whole warehouse finds them. Each keeps its mark until a line
-     for its own shelf is counted and posted. The answer names each with the count that asked for it. Rule 23 looks at the shelf for now
-     and, as rule 390, at the item, warehouse and batch for the end of each day. Where it refuses a line, it names every line of that item,
-     warehouse and batch on the count: what the system took from one place may have left another. A count of the whole warehouse has the
-     goods on every shelf and those not on a shelf, in walking order, and on one shelf by item code and batch number. Once a line has a
-     counted quantity, the shelf of the count and of the line cannot change. Goods that lie on the wrong shelf are missing on one and found
-     on the other; what is missing leaves at the average of its day (rule 77) and what is found comes in by the first step of rule 78;
-     counted on one day, that is as a rule the same amount.
+388. **Counting.** A count can be for one shelf with everything under it. *Load Stock* then loads what lies there, and a
+     line that is added by hand names one of these shelves. An item and batch has one line for each shelf. Rules 19 to
+     23 look at the item, warehouse, batch **and shelf**. So others go on working on the other shelves, and nothing they
+     do there asks for a new count, with two exceptions. A movement entered late (rules 22 and 22a) may have taken goods
+     that lay on another shelf on its day, because rule 390 lets it name today's shelf. A reversal writes on the shelves
+     of its original (rule 391), and the goods may have been moved and counted on another shelf since. For these two
+     both rules look at the item, warehouse and batch. They ask for a new count of that item's lines on every shelf. And
+     when one of those balances was last counted, or a draft count holds a counted line of them, with a counting that
+     rule 22a means (on or after the date of the late movement; at or after the posting of the movement that is
+     reversed), every balance of the item, warehouse and batch that the posting itself writes, that has stock after the
+     posting, or that has such a counting, is to be counted again, also at zero on hand. A row that the posting writes
+     only as the lock does not count as one that it writes: it is marked when it has stock after the posting or such a
+     counting, and only then. A shelf on which the system has nothing, and that is none of these, is not asked for, also
+     where goods were carried there unseen; a count of the whole warehouse finds them. Each keeps its mark until a line
+     for its own shelf is counted and posted. The answer names each with the count that asked for it. Rule 23 looks at
+     the shelf for now and, as rule 390, at the item, warehouse and batch for the end of each day. Where it refuses a
+     line, it names every line of that item, warehouse and batch on the count: what the system took from one place may
+     have left another. A count of the whole warehouse has the goods on every shelf and those not on a shelf, in walking
+     order, and on one shelf by item code and batch number. Once a line has a counted quantity, the shelf of the count
+     and of the line cannot change. Goods that lie on the wrong shelf are missing on one and found on the other; what is
+     missing leaves at the average of its day (rule 77) and what is found comes in by the first step of rule 78; counted
+     on one day, that is as a rule the same amount. Between two shelves Post asks nothing: the next count of the other
+     shelf finds the goods missing there. Between a shelf and what is *not on a shelf* it asks first where the count has
+     left the other of the two out (rule 393).
 389. **What waits or is held** does so on its shelf: rule 204 holds for each. A transfer does not take it. **Move** on an inspection that is
      open or in progress, or on an open hold, of goods in stock puts all that waits on it, or is left on it, on another shelf of the same
      warehouse, or takes it off its shelf. The shelf it puts them on is a lowest and active one of that warehouse and becomes *used*. It
@@ -1240,13 +1278,48 @@ reason *moved within*.
 391. **Reversing** follows rule 18, shelf for shelf. When goods that came in have been put away since, the reversal is refused and says on
      which shelf they are; they are brought back first, by a transfer or by reversing the one that took them. A return to a supplier needs
      none of that: it names the shelf where the goods are.
-392. **Starting with shelves.** Somebody enters or imports the shelves of a warehouse. Its stock is then *not on a shelf*, and nothing else
-     has changed: every document goes on without naming one. Transfers bring the goods to their shelves, one after the other or by import.
-     Or a count does: a count of the warehouse in which each item is counted where it lies, with 0 for what is not on a shelf. What waits or
-     is held is put on its shelf with *Move* first. Such a count is posted before anything of its items is issued; otherwise rule 23 refuses
-     it and every line of that item is counted again (rule 388); one *counted at* keeps both sides on one day. The stock summary shows it as
-     out and in of the whole quantity; who does not want that uses transfers. A list shows what is still *not on a shelf*. To stop using
-     shelves, everything is moved off them and they are made inactive.
+392. **Starting with shelves.** Somebody enters or imports the shelves of a warehouse. Its stock is then *not on a
+     shelf*, and nothing else has changed: every document goes on without naming one. Transfers bring the goods to their
+     shelves, one after the other or by import. Or a count does: a count of the warehouse in which each item is counted
+     where it lies, with 0 for what is not on a shelf. What waits or is held is put on its shelf with *Move* first. Such
+     a count is posted before anything of its items is issued; otherwise rule 23 refuses it and every line of that item
+     is counted again (rule 388); one *counted at* keeps both sides on one day. A count or a printed sheet from before
+     the shelves has lines without a shelf. Once goods are put away, such a line is for what is still *not on a shelf*
+     and for nothing else. A quantity that was entered on it before is posted as it is. A sheet that was counted before
+     and is entered after gets its *counted at* (rule 20) and is then posted as it is too. A figure of the old sheet
+     entered after, without *counted at*, or a line without a shelf left empty where 0 was meant, would have the goods
+     in stock twice, and Post asks first where the count has left the other side out (rule 393). Where it has counted
+     both, it is taken at its word: 10 entered without a shelf in place of the 0, beside 6 and 4 on shelves, is posted
+     as 20. An item's line without a shelf and its lines on shelves therefore stand on one count; *Load Stock* with an
+     item group keeps a count small enough. The stock summary shows it as out and in of the whole quantity; who does not
+     want that uses transfers. A list shows what is still *not on a shelf*. To stop using shelves, everything is moved
+     off them and they are made inactive.
+
+393. **The same goods on the other side.** A warehouse with shelves has two sides: what is on shelves and what is *not
+     on a shelf*. A count can find on one side what the system has on the other, and posting it would have the goods
+     twice. Post therefore asks first, in two cases. One: on a line without a shelf more was counted than the system
+     held there, and the system held goods of that item and batch on shelves for which this count has no counted line.
+     Somebody may have counted them all on that line, as on a sheet from before the shelves, or taken some down. Two: on
+     a line that names a shelf more was counted than the system held there, and the system held goods of that item and
+     batch *not on a shelf*, for which this count has no counted line. They may have been put away without a transfer,
+     or the 0 of rule 392 is missing. What the system held, there and on the other side, is all that was on hand at the
+     line's counting time (rule 20), what waits or is held included. Post makes every other check first, so that nobody
+     is asked about a count that is refused anyway. Then Post is refused. The message names each such line with what was
+     counted, what the system held there, and what it held on the other side: in the first case on the shelves for which
+     the count has no counted line, shelf by shelf; of more than 20 lines it names 20 and says how many more there are,
+     as in `(+5)`. It also says how much of what the other side held waits or is held at the moment of the press, and
+     the ways on: count the other side in this count too, which the message leaves out on a count for one shelf, because
+     that count can have no line for what is not on a shelf (rule 388); enter the transfer that is missing, or *Move*
+     for goods that wait or are held (rule 389), and count the line again; or *Post anyway*, when the goods are there
+     beside those on the other side. With *Post anyway* ticked, which stands in the window from the start where the
+     warehouse has shelves, the count is posted all the same. Its answer names the same lines, and the count keeps who
+     posted it so, when, and all such lines with the three quantities of each, also beyond the 20 that the message
+     names. A count about which nothing was asked keeps nothing of this, whether the tick was set or not. Another count
+     does not help here, posted or not: what a line without a shelf was meant to hold, only whoever counted knows. So a
+     count that was made before the goods were put away and is posted after asks nothing, a line on which less was
+     counted never does, and neither does a warehouse without shelves. *Work Out Differences* names all these lines,
+     with the same quantities and apart from the lines that are to be counted again, and is not refused because of them
+     (rule 20). It judges them also on a count that Post would refuse for another reason.
 
 ### Who may do what
 
@@ -1267,28 +1340,38 @@ reason *moved within*.
 - *On hand* gets the column *shelf* and the view *Not on a Shelf*, for warehouses that have shelves. *By Shelf* is the list of shelves in
   walking order, with what lies on each. *Stock by Warehouse* on an item opens the shelves below each warehouse, with on hand, waiting and
   held; what is reserved and free stands on the warehouse only.
-- On the page of a document the columns *shelf* and *to shelf* stand where a line names one, and only there. In the table where lines are
-  entered they stand for everybody, on every document whose lines can name a shelf, also in a company without shelves: the platform has no
-  condition for such a column ([#46538](https://github.com/objectstack-ai/objectstack/issues/46538)), and one that starts hidden hides the
-  shelf that a line names and is off again in the next document ([hoterp#765](https://github.com/objectstack-ai/hoterp/issues/765)). When
-  the platform has a condition, they stand there only where the document's warehouse has shelves. When the warehouse of a draft changes, the
-  shelves of its lines are emptied.
+- On the page of a document the column *shelf* stands where the document's warehouse has shelves, on a transfer where
+  one of its two warehouses has, and only there, also when no line names a shelf; on a transfer *to shelf* stands beside
+  it. A warehouse whose shelves are all inactive has none (rule 381): the page of an older document then shows no shelf,
+  and the stock ledger still does. In the table where lines are entered they stand for everybody, on every document
+  whose lines can name a shelf, also in a company without shelves: the platform has no condition for such a column
+  ([#46538](https://github.com/objectstack-ai/objectstack/issues/46538)), and one that starts hidden hides the shelf
+  that a line names and is off again in the next document
+  ([hoterp#765](https://github.com/objectstack-ai/hoterp/issues/765)). When the platform has a condition, they stand
+  there only where the document's warehouse has shelves. When the warehouse of a draft changes, the shelves of its lines
+  are emptied.
 - **To print:** the picking slip and the picking list of a work order have the shelf first and are sorted by walking order, what is not on a
   shelf at the top. The counting sheet and the slips of receipts, issues and transfers have the shelf too. The delivery note shows no shelf.
   Labels with the code of a shelf, as text and as a barcode.
 - A phone scans the label into the field *shelf*. That takes the code as somebody would type it.
 - An AI agent uses *Fill In*, *Move* and transfers as a person does.
+- **Post** of a count opens a window, as Post of a movement does. Where the warehouse of the count has shelves, it has the tick *Post
+  anyway* (rule 393). An AI agent shows the person the lines that the refusal names, and ticks it only on their word.
+- On the counting sheet of a warehouse with shelves a line without a shelf has *–* in the column *shelf*, and the sheet says what *–* is.
 - **Demo data:** *Maple Lane Furniture* gets three rows with four shelves each in its main warehouse, with some goods still *not on a
   shelf*. Its shop has none.
-- **Manual:** a page *Shelves*: the start with a count, putting away, picking, counting one shelf, and that codes sort as text: 01 and 02,
-  or walk numbers.
+- **Manual:** a page *Shelves*: the start with a count, a sheet from before the shelves, putting away, picking, counting
+  one shelf, what Post of a count asks and what it cannot notice (a line that found less, or exactly what the system
+  had, or a count that counted both sides), that a sheet counted before is entered with *counted at*, and that codes
+  sort as text: 01 and 02, or walk numbers.
 
 ### Built from metadata
 
-Objects, views, permissions, prints and the two new fields on lines are declared. Hooks: the path, the walking order and the full code of a
-shelf, the path and the walking order of those under it, the full code of every shelf of a warehouse that gets a new code, what goes with a
-shelf that is deleted, the usual shelf of a line, and the checks of rule 381. Action bodies: *Move*, *Put Away*, *What Lies Here*, and the
-changed *Fill In*.
+Objects, views, permissions, prints, the two new fields on lines and *posted anyway* on a count are declared. Hooks: the
+path, the walking order and the full code of a shelf, the path and the walking order of those under it, the full code of
+every shelf of a warehouse that gets a new code, what goes with a shelf that is deleted, the usual shelf of a line, and
+the checks of rule 381. Action bodies: *Move*, *Put Away*, *What Lies Here*, the changed *Fill In*, and the changed Post
+and *Work Out Differences* of a count.
 
 **What the stock balance changes.** Its key is item, warehouse and the text `batch_key`. For a row with a shelf that text is the batch's id
 or `-`, then `|` and the shelf's id. The key of a line of a count gets the same. A row without a shelf keeps the key it has, so that no row
@@ -1297,18 +1380,21 @@ and now also without shelf. A posting that takes from a shelf writes that row to
 that asks how much an item has in a warehouse adds up its rows, as it does for batches today. All that reads one row for an item without
 batches has to learn that there can be several: that is the work of this part, and a test looks for such places.
 
-**Order of writes:** unchanged. The rows of all shelves stand in the one sorted list of balance rows. Whatever first puts goods on a shelf,
-*Move* included, writes *used* on it, on condition that it is not used, sorted by id and before the balance rows, and then reads that the
-shelf has none under it. Whoever puts a shelf under another writes that other one first, on condition that it is not used. A hook that
-writes several shelves writes them in the order of their ids. The hook reads the shelves above the new place after that write, for the
-circle and the five levels. Two cases end with the database's own sentence, and that is accepted: two people who each put a shelf under the
-other's at exactly the same moment, and a posting that first uses two shelves while one of them is put under the other. Whoever deletes a
-shelf writes it first, on the same condition; a posting whose write of *used* hits no row reads the shelf again and is refused when it is
-gone. A late movement or a reversal that marks balances of other shelves (rule 388) reads beforehand whether a counting asks for it, and has
-those rows in its one sorted list, each written on condition of its last counting. A count of another shelf that is posted, or a line that
-is first counted, in that instant is let through. A shelf made inactive in the instant goods come onto it is let through, as stage 1 lets a
-warehouse through. Rows of shelves without stock stay, so that a large installation reaches sooner the 1,000 rows above which stage 1
-refuses a new item code.
+**Order of writes:** unchanged. The rows of all shelves stand in the one sorted list of balance rows. Whatever first
+puts goods on a shelf, *Move* included, writes *used* on it, on condition that it is not used, sorted by id and before
+the balance rows, and then reads that the shelf has none under it. Whoever puts a shelf under another writes that other
+one first, on condition that it is not used. A hook that writes several shelves writes them in the order of their ids.
+The hook reads the shelves above the new place after that write, for the circle and the five levels. Two cases end with
+the database's own sentence, and that is accepted: two people who each put a shelf under the other's at exactly the same
+moment, and a posting that first uses two shelves while one of them is put under the other. Whoever deletes a shelf
+writes it first, on the same condition; a posting whose write of *used* hits no row reads the shelf again and is refused
+when it is gone. A late movement or a reversal that marks balances of other shelves (rule 388) reads beforehand whether
+a counting asks for it, and has those rows in its one sorted list, each written on condition of its last counting. A
+count of another shelf that is posted, or a line that is first counted, in that instant is let through. A shelf made
+inactive in the instant goods come onto it is let through, as stage 1 lets a warehouse through. Post of a count reads
+the balance rows of the other side for rule 393 after it has written its own, and does not hold them: what is posted
+there in that instant can be missed or change a number in the message, and that is let through. Rows of shelves without
+stock stay, so that a large installation reaches sooner the 1,000 rows above which stage 1 refuses a new item code.
 
 One gap is known: a list is sorted by a stored column of its own object only. *By Shelf* is therefore the list of shelves in walking order,
 with what lies on each; a line keeps its shelf's place when it is saved, for the prints. The place is a text of digits only, because
@@ -1325,7 +1411,8 @@ a barcode on a label; a print sorted by the place; that a line without a shelf, 
 on PostgreSQL with the collations `C`, `en_US.utf8`, `cs_CZ.utf8` and ICU; *Move* beside Finish, beside a decision and beside Post of a line
 that names the hold, 20 rounds each; the column *shelf* on the page of a document; a scan into the field; a filter for a shelf with all
 under it in a list; the tree of 1,000 shelves on a phone; moving a row of 200 shelves under another room; the key above on PostgreSQL with
-two people who put the first goods on one shelf.
+two people who put the first goods on one shelf; the tick in the window of Post of a
+count, there only where the count's warehouse has shelves. If that does not work, it stands there for everybody, with a help text.
 
 **For the test kit.** After every test: the balance of each item, warehouse, batch and shelf is the sum of its ledger rows; only lowest
 shelves of the row's own warehouse have stock; the open inspections and holds of a shelf add up to what waits and is held on it; the place,
@@ -1353,6 +1440,7 @@ item as a second row.
 |---|---|
 | 6, 7, 19 to 23 with 22a, 204, 217 | by shelf as well; a late paper is looked at for the whole warehouse (rule 388) |
 | 9 | a transfer may stay in one warehouse when its shelves differ; the reason *moved within* |
+| 20, 21 | Post of a count has a window and asks by rule 393; *Work Out Differences* names those lines too and is not refused because of them; the count keeps *posted anyway* |
 | 16, 73, 215 | *moved within* is treated as a transfer: no value rows, and expired or blocked batches can be moved. Every place that tests the reason *transfer* is looked at |
 | 17, 37, 112 | *Fill In* also fills in shelves; rule 10 stays, and *Fill In* is refused as today where a draft would get more than 500 lines |
 | 18, 120 | the opposite rows are on the same shelves, but for lines that name a hold (rule 389) |
@@ -1367,7 +1455,7 @@ item as a second row.
 | 309 of part 7A | *moved within* has no value rows, as a transfer |
 | 276 | what a receipt for outside work brings in comes on the product's usual shelf; its line, and the line of a service, names no shelf, and a given one is refused |
 | 341 of part 7C | a transfer that stays in one warehouse needs no approval, also where the kind *transfer* is switched on, as *Move* needs none |
-| 361 of part 7D | lines of a conversion name shelves as those of an issue and a receipt |
+| 361 of part 7D | lines of a conversion name shelves as those of an issue and a receipt: an out line the one it takes from, an in line the one it puts on. A reversal keeps the shelves of its lines. *Convert* on a row of *On hand* names the shelf of that row on the out line. A copy names none, as it names no batch (rule 386) |
 
 Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the examples of stages 1 to 6 changes.
 
@@ -1425,6 +1513,20 @@ Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the exa
     whole warehouse. That is more counting than needed most of the time, but nobody can know from which shelf the goods were taken that day.
 11. Moving goods within one warehouse never waits for an approver, also where a company has switched approvals on for transfers: whoever
     puts goods away should not have to ask.
+
+12. A count that finds more on one side of a warehouse than the system had there, while the system had the same goods on
+    the other side and the count left that side out, is posted only with *Post anyway* (rule 393). To refuse it outright
+    would stop every count of a part that really finds goods, and a count for one shelf can have no line for what is not
+    on a shelf. A word in the manual alone would let a sheet from before the shelves, a forgotten 0 or goods put away
+    without a transfer double the stock, and a count is never reversed. Business Central has no stock without a bin
+    where bins are used; for the rest it [tells its
+    users](https://learn.microsoft.com/en-us/dynamics365/business-central/inventory-how-count-adjust-reclassify) to
+    count an item in all the bins that contain it, and asks nothing. Between two shelves nothing is asked, because the
+    next count of the other shelf finds the goods missing, while what is not on a shelf is where all goods are at the
+    start and where no sheet for a shelf looks. Where goods wait to be put away the question comes with every count of a
+    shelf that finds more of such an item. In Business Central's warehouses with directed put-away and pick a difference
+    found in a bin is set against an adjustment bin, and reaches the stock of the location only when somebody posts
+    that.
 
 ## Part 7F: checking what is kept, *Correct*, and a reminder to close
 
@@ -1615,13 +1717,13 @@ every night and lets a person put them right. It also makes a wrong document qui
      the document stays reversed and *corrected by*
      is empty. A document has one correction at a time; a posted correction can be corrected again. Counts are not corrected but counted
      again, a report of work is reversed and entered again, and an order is reopened.
-411. **A reminder to close.** *Home* shows the stock manager since which day stock is open, and the *Accounts Overview* shows the accounts
-     manager the same for accounts,
-     when the day it is closed through is more days back than Settings say: *remind to close stock after* for the one, *remind
-     to close accounts after* for the other. Where nothing was ever closed, the days count
-     from the earliest date of a row of the stock ledger, and for accounts from the earliest date of a row of the stock ledger, of the value
-     ledger or of an entry. It is a line on the page with a link to the closing, not a notice; it goes when a closing is made, and no
-     document is refused because of it.
+411. **A reminder to close.** The *Stock Overview* shows the stock manager since which day stock is open, and the
+     *Accounts Overview* shows the accounts manager the same for accounts, when the day it is closed through is more
+     days back than Settings say: *remind to close stock after* for the one, *remind to close accounts after* for the
+     other. Where nothing was ever closed, the days count from the earliest date of a row of the stock ledger, and for
+     accounts from the earliest date of a row of the stock ledger, of the value ledger or of an entry. It is a line on
+     the page with a link to the closing, not a notice; it goes when a closing is made, and no document is refused
+     because of it.
 
 ### Who may do what
 
@@ -1640,11 +1742,12 @@ posted documents is added for anybody. Differences and checks are written by the
 
 ### Screens
 
-- *Stock*, *Ledgers*: **Differences**, with **Checks** as a view beside it; for people of Money who have no stock, under *Money*, *Ledgers*.
-  The number of open ones stands on *Home*, and for money on the *Accounts Overview*, for whoever may rebuild them, and nothing stands there
-  when there is none.
-- The lists of the documents of rule 408 get the view *Corrections Not Posted*: drafts that *correct* a document. Their number stands on
-  *Home*, and for bills and payments on the *Accounts Overview*, for whoever reads these documents, and 0 stands there when there is none.
+- *Stock*, *Ledgers*: **Differences**, with **Checks** as a view beside it; for people of Money who have no stock, under
+  *Money*, *Ledgers*. The number of open ones stands on the *Stock Overview*, and for money on the *Accounts Overview*,
+  for whoever may rebuild them, and nothing stands there when there is none.
+- The lists of the documents of rule 408 get the view *Corrections Not Posted*: drafts that *correct* a document. Their
+  number stands on the *Stock Overview*, and for bills and payments on the *Accounts Overview*, for whoever reads these
+  documents, and 0 stands there when there is none.
 - *Correct* stands beside *Reverse*. The manual says when to use which: *Reverse* when it should never have been, *Correct* when it was
   right but for a mistake.
 - **Manual:** what a difference is, that it is not the user's mistake, what to look at before *Rebuild*, and that a yearly count stays
@@ -1659,7 +1762,7 @@ posted documents is added for anybody. Differences and checks are written by the
 | Rules 110 and 124 of stage 4 | *Correct* of an issue reserves for the order's materials again (rule 408) |
 | Rules 18, 59, 68 and 370 | the date that *Correct* proposes for the reversal is that of the document (rule 409) |
 | Stage 1, *Document states*; stages 2, 3 and 4, the same; part 7D | posted: *Correct*, to reversed, with a reversal and a draft |
-| Stage 1, *Home*; stage 3, *Accounts Overview* | days open, open differences, and corrections that are not posted |
+| Stage 1, *Stock Overview*; stage 3, *Accounts Overview* | days open, open differences, and corrections that are not posted |
 
 ### Built from metadata
 
@@ -1702,7 +1805,7 @@ These are targets, not measurements.
    kept. To stop it would be safer; but then a
    company could not close its month until whoever looks after the system has time.
 3. *Correct* reverses at once. Until the draft is posted the goods or the money are missing in the books, and a draft that is forgotten
-   leaves them missing; its number stands on *Home* (*Screens*). Business Central does it the same way.
+   leaves them missing; its number stands on the *Stock Overview* (*Screens*). Business Central does it the same way.
 4. The reversal has the date of the mistake where that day is open. Figures of that day change by it. A bill, credit or payment that is in
    an export already is taken back today, because the accountant may have reported that month. Reverse alone keeps today as its date (rule
    18).
