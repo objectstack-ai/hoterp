@@ -552,21 +552,24 @@ The states of the four documents stay. Beside them:
      who is away, and its handing on, stay; the page names who is asked now. Nobody is asked through one of the two: an
      approver of the row whose place would pass to one of the two, or through one of them to somebody else, by the
      substitutes as they are at the press, is not asked, and the other approvers of the row are. Where nobody of the row
-     is left to ask, and at least one of its approvers is left out only because of a substitute, the administrators of
-     the organization are asked, as where the platform finds nobody, each in person and not through a substitute; the
-     press is refused, and says that the row needs another approver, only where none of them could decide either. The
-     answer names who is away, whose substitute wrote the document or asks for it, and who is asked. Through whom each
-     substitute was asked is kept with the request as it was at the press: a substitute who is named or taken away while
-     the document waits moves nothing, and whoever does not want to wait takes the request back and presses again.
-     Whether somebody on that way is one of the two is read at every press, as things are then. The manual says to name
-     a substitute who holds *Approver*, and the answer of the button says when the person who is asked now cannot
-     decide. Where the platform finds nobody it asks the administrators of the organization, who can also decide any
-     request, and hand on one that they were not asked about, unless they wrote the document or asked for it, so that it
-     does not lie while somebody is away; the platform does not stop those two, and no answer counts when they handed it
-     on as administrator, as said above, also while *their own documents too* is on. Whether the answer of whoever gets
-     it counts is read as for everybody. An administrator's own answer counts without the position *Approver*, but not
-     on a document that they wrote, also while *their own documents too* is on: the switch is for whoever holds
-     *Approver* when the button reads it. That is a role of the platform and not the position *HotERP Administrator*.
+     is left to ask, and at least one of its approvers is left out only because of a substitute, the button names
+     nobody, and the platform asks the administrators of the organization, as where it finds nobody for another reason:
+     all of them but whoever asks, each in person and not through a substitute. One of them who wrote the document is
+     asked too; their answer does not count, and the answer of the press names those who can decide. Where every
+     administrator wrote the document or asks for it, the press is refused and says what to do: add another approver to
+     the row, or have the approver who is away name another substitute. The answer names who is away, whose substitute
+     wrote the document or asks for it, and who is asked. Through whom each substitute was asked is kept with the
+     request as it was at the press: a substitute who is named or taken away while the document waits moves nothing, and
+     whoever does not want to wait takes the request back and presses again. Whether somebody on that way is one of the
+     two is read at every press, as things are then. The manual says to name a substitute who holds *Approver*, and the
+     answer of the button says when the person who is asked now cannot decide. Where the platform finds nobody it asks
+     the administrators of the organization, who can also decide any request, and hand on one that they were not asked
+     about, unless they wrote the document or asked for it, so that it does not lie while somebody is away; the platform
+     does not stop those two, and no answer counts when they handed it on as administrator, as said above, also while
+     *their own documents too* is on. Whether the answer of whoever gets it counts is read as for everybody. An
+     administrator's own answer counts without the position *Approver*, but not on a document that they wrote, also
+     while *their own documents too* is on: the switch is for whoever holds *Approver* when the button reads it. That is
+     a role of the platform and not the position *HotERP Administrator*.
 346. **What an approval covers.** It covers the document as it was last approved, or less of it. It holds as long as all of this is so:
 
      | On | What has to be |
@@ -722,21 +725,20 @@ before the press, that it would approve (first to try: what the platform can fil
 read); that *Confirm* stays for somebody who confirms and may not read the total, because a window that takes the total
 from its field takes the button from them; an approval of an order on PostgreSQL with two people pressing at once; that
 a window opened after another person's change, from a page read before it, carries the older *last changed*; how the
-button knows who handed a request on; that the button reads the substitutes of other people, and finds the same way as
-the platform with two substitutes at once, one outside the organization, a circle or a long chain; a press that names
-nobody of the row: that the administrators are asked, and what happens where none is left; a substitute that begins or
-ends between the press and the opening of the request; a flow that fails to start; a server that stops between the write
-of *pending* and the opening of the request; a second press before the request of the first has opened, and one in the
-moment after a request is decided: neither takes the document for one that a server left behind; how the button knows
-that an agent pressed for a person; that somebody who reads an order without prices finds no total and none of the three
-kept versions in its requests, on the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines
-add to a list of orders and to each request; that who created a document cannot be set by an import, the API or a change
-of owner; how the button knows an administrator of the organization; the view *Approved, to Go On*, which has to compare
-two times; *Send back* in the inbox, which this part does not offer; the buttons on a phone; that an approver reads
-nothing beyond the table above over the API and MCP; a hook that asks for the position of a person who is chosen in a
-row; a delivery of another order that cuts the reservation of a reopened order that waits, and a bill that writes
-*billed* on its lines, in the moment after a decision; that a request shows the approver a sentence that the button
-wrote; what the four flows add to every save.
+button knows who handed a request on; that the button finds the same way as the platform with two substitutes at once,
+one outside the organization, a circle or a long chain; a substitute that begins or ends between the press and the
+opening of the request; a flow that fails to start; a server that stops between the write of *pending* and the opening
+of the request; a second press before the request of the first has opened, and one in the moment after a request is
+decided: neither takes the document for one that a server left behind; how the button knows that an agent pressed for a
+person; that somebody who reads an order without prices finds no total and none of the three kept versions in its
+requests, on the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines add to a list of orders
+and to each request; that who created a document cannot be set by an import, the API or a change of owner; how the
+button knows every administrator of the organization, as the platform counts them; the view *Approved, to Go On*, which
+has to compare two times; *Send back* in the inbox, which this part does not offer; the buttons on a phone; that an
+approver reads nothing beyond the table above over the API and MCP; a hook that asks for the position of a person who is
+chosen in a row; a delivery of another order that cuts the reservation of a reopened order that waits, and a bill that
+writes *billed* on its lines, in the moment after a decision; that a request shows the approver a sentence that the
+button wrote; what the four flows add to every save.
 
 **For the test kit.** After every test: no document with *pending* is confirmed, submitted or posted; every document that waits has exactly
 one open request, and every open request a document that waits; *what was approved* on a document is what its last approved request asked

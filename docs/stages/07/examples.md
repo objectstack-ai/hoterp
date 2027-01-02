@@ -1141,7 +1141,8 @@ after CHIEF has approved and before CARA presses again. In a fifth, as the third
 the order waits. In a sixth *their own documents too* is on, ANNA holds *Approver* too and the row above 1,000.00 names
 BOSS and ANNA; ANNA writes the order, BEN presses Confirm, the switch is turned off, CHIEF approves, and BEN presses
 again. In a seventh the row names BOSS and ANNA, who holds *Approver* too, and the switch is off; EVE too has named ANNA
-as substitute.
+as substitute. In an eighth, as the first, ANNA administers the organization too; ANNA approves, BEN presses, EVE
+approves, and BEN presses again. In a ninth, as the first, ANNA is the only administrator.
 
 **Answer.** Nobody is asked in the place of BOSS, because it would pass through ANNA, who wrote the order: EVE alone has
 a request, CHIEF has none, and the answer says so. After EVE's approval the order is confirmed, with the name of EVE as
@@ -1150,7 +1151,10 @@ CHIEF as approver: ANNA neither wrote it nor asked. In the fourth the answer of 
 become a writer, and EVE is asked. In the fifth CHIEF is still asked, and the order is confirmed as in the third. In the
 sixth CHIEF alone has a request, for both places, and the order is confirmed with the name of CHIEF as approver: ANNA
 was an approver of the row, and the switch was on when it was asked. In the seventh EVE is asked, in person, as in the
-first.
+first. In the eighth EVE and ANNA have a request, and the answer names EVE as who can decide. The answer of ANNA does
+not count; BEN's press says so and asks both again. After EVE's approval the order is confirmed, with the name of EVE as
+approver. In the ninth the press is refused, and nobody is asked: it says to add another approver to the row, or to have
+BOSS name another substitute.
 
 Rule 345.
 
