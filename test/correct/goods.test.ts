@@ -1,6 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { countroom } from '../counts/countroom';
-import { openCosts } from '../costs/costs-office';
+import { openCosting } from '../costs/costing-room';
 import { day } from '../fixtures/stock-company';
 import { ownerOf } from '../restored/bin';
 import { correcting } from './acts';
@@ -11,8 +10,8 @@ const dated = (value: unknown) => (value instanceof Date ? value.toISOString() :
 /** Rules 408 to 410 of docs/stages/07/design.md, for documents that move goods. */
 describe('Correct, on documents of goods', () => {
   const open = async () => {
-    const room = await openCosts();
-    return { ...room, ...countroom(room), ...correcting(room) };
+    const room = await openCosting();
+    return { ...room, ...correcting(room) };
   };
   let room: Awaited<ReturnType<typeof open>>;
   beforeAll(async () => {
@@ -114,18 +113,73 @@ describe('Correct, on documents of goods', () => {
       expect(await room.proposed(object, document), object).toEqual({ date: day(), counted: null, left: 'DESK' });
       const { said } = await room.corrected(object, document);
       expect(said, object).toMatchObject({ left_since: 'DESK', right_date: day(-3), dated_today: day() });
-      expect(said.left_since_closed, object).toBeUndefined();
     }
   });
 
-  it('asks for a cost entry instead where that day is closed', async () => {
+  describe('EX-07-290: goods of the receipt have left', () => {
+    /** 10 at 100.00 on T−3, 3 of them delivered on T−2, and 5 at 60.00 on T−1. */
+    const threeHaveLeft = async () => {
+      const { receipt } = await tenInsteadOfTwelve();
+      const delivery = await deliverDesks(3, 2);
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 5, unit_cost: 60 }], { date: day(-1) });
+      return { receipt, delivery };
+    };
+    const costOf = async ({ id }: { id: string }) => {
+      await room.run();
+      return room.worth(id, day());
+    };
+
+    it.each([['as it is', undefined, 0], ['with the date that the answer names', day(-3), -300]] as const)('the draft is posted %s', async (_, receipt_date, cost) => {
+      const { receipt, delivery } = await threeHaveLeft();
+      expect(await costOf(delivery)).toBe(-300);
+      const { draft, said } = await room.corrected(RECEIPT, receipt);
+      expect(said).toMatchObject({ left_since: 'DESK', right_date: day(-3) });
+      if (receipt_date) expect(await room.call('clerk', 'PATCH', `/data/${RECEIPT}/${draft.id}`, { receipt_date })).toMatchObject({ ok: true });
+      expect(await room.postGoods('purchase', draft as { id: string })).toMatchObject({ ok: true });
+      expect(await costOf(delivery)).toBe(cost);
+    });
+
+    it.each([['', undefined], [', also with a day that somebody typed', day()]])('and that day is closed: refused, and nothing is reversed%s', async (_, typed) => {
+      const { receipt } = await threeHaveLeft();
+      await room.closeThrough(day(-3));
+      expect(await room.proposed(RECEIPT, receipt)).toEqual({ date: day(), counted: null, left: null, left_closed: 'DESK' });
+      const refused = await room.correct(RECEIPT, receipt, typed);
+      expect(refused).toMatchObject({ ok: false, status: 409, code: 'NOT_CORRECTED' });
+      expect(refused.message).toMatch(new RegExp(`^DESK came with ${receipt.number} on ${day(-3)}, `));
+      expect([(await room.goodsHead('purchase', receipt)).status, (await room.rows(RECEIPT)).length, await onHand()]).toEqual(['posted', 1, 12]);
+      // *Reverse* alone goes through, and names them.
+      expect(await room.press(RECEIPT, 'erp_reverse_receipt', receipt.id, 'manager')).toMatchObject({ ok: true, data: { left_since: 'DESK', right_date: day(-3) } });
+    });
+
+    it('a stock movement that brought them is refused too', async () => {
+      const movement = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { date: day(-3) });
+      await deliverDesks(3, 2);
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 5, unit_cost: 60 }], { date: day(-1) });
+      await room.closeThrough(day(-3));
+      expect(await room.correct(MOVEMENT, movement)).toMatchObject({ ok: false, code: 'NOT_CORRECTED', message: expect.stringMatching(/^DESK came with /) });
+      expect(await room.status(movement.id)).toBe('posted');
+    });
+
+    it('goes through on a closed day while others were there', async () => {
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 4, unit_cost: 90 }], { date: day(-4) });
+      const { receipt } = await threeHaveLeft();
+      await room.closeThrough(day(-3));
+      const { said } = await room.corrected(RECEIPT, receipt);
+      expect([said.left_since, said.right_date]).toEqual([undefined, undefined]);
+    });
+  });
+
+  it('a day that somebody typed is never replaced (rule 409)', async () => {
     const { receipt } = await tenInsteadOfTwelve();
     await deliverDesks(3, 2);
-    await room.receive('MAIN', [{ item: 'DESK', quantity: 5, unit_cost: 60 }], { date: day(-1) });
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }], { date: day(-1) });
+    const untouched = async () => expect([(await room.goodsHead('purchase', receipt)).status, (await room.rows(RECEIPT)).length]).toEqual(['posted', 1]);
+    // That day would be short, and today would not.
+    expect(await room.correct(RECEIPT, receipt, day(-3))).toMatchObject({ ok: false, code: 'NOT_ENOUGH_STOCK_THEN' });
+    await untouched();
     await room.closeThrough(day(-3));
-    const { said } = await room.corrected(RECEIPT, receipt);
-    expect(said).toMatchObject({ left_since_closed: 'DESK' });
-    expect([said.left_since, said.right_date]).toEqual([undefined, undefined]);
+    expect(await room.correct(RECEIPT, receipt, day(-3))).toMatchObject({ ok: false, code: 'PERIOD_CLOSED' });
+    await untouched();
   });
 
   it('says nothing of that day when the draft has it', async () => {

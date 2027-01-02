@@ -152,6 +152,40 @@ describe('Correct, on issues of materials', () => {
     });
   });
 
+  describe('EX-07-288: what was reserved for the order is reserved again', () => {
+    beforeEach(() => shop.empty());
+    /** The materials of LEG of an order that reserves by hand, and has: what is reserved for each. */
+    const legs = async (holds: number, ...quantities: number[]) => {
+      await shop.activeBill({ ...BILL_OF_DESK, lines: quantities.map((quantity) => ({ item: 'LEG', quantity, how_taken: 'by_hand' })) });
+      await shop.holds({ LEG: holds });
+      const { id } = await shop.released('DESK', 1, { reserve_stock: 'by_hand' });
+      expect(await shop.press('erp_work_order', 'erp_reserve_materials', id, 'production')).toMatchObject({ ok: true });
+      const reserved = async () => (await shop.materials(id)).map(({ reserved_quantity }) => Number(reserved_quantity ?? 0));
+      expect(await reserved()).toEqual(quantities);
+      return { id, reserved, onHand: async () => (await shop.onHand())['LEG MAIN'] };
+    };
+
+    it('and stays so when the draft is deleted', async () => {
+      const { id, reserved, onHand } = await legs(5, 4);
+      const issue = await shop.issued(id, [{ item: 'LEG', quantity: 3 }]);
+      expect([await onHand(), ...(await reserved())]).toEqual([2, 1]);
+      const { draft } = await shop.corrected(ISSUE, { id: issue });
+      expect([await onHand(), ...(await reserved())]).toEqual([5, 4]);
+      expect(await shop.call('manager', 'DELETE', `/data/${ISSUE}/${draft.id}`)).toMatchObject({ ok: true });
+      expect([await onHand(), ...(await reserved())]).toEqual([5, 4]);
+    });
+
+    it('for the second of two lines, when the issue took that one', async () => {
+      const { id, reserved } = await legs(6, 4, 2);
+      await shop.issued(id, [{ item: 'LEG', quantity: 4 }]);
+      const second = await shop.issued(id, [{ item: 'LEG', quantity: 2 }]);
+      expect(await reserved()).toEqual([0, 0]);
+      const { lines } = await shop.corrected(ISSUE, { id: second });
+      expect(lines.map(({ material }) => material)).toEqual([(await shop.materials(id))[1].id]);
+      expect(await reserved()).toEqual([0, 2]);
+    });
+  });
+
   it('EX-07-275: a stock clerk may not correct an issue, and sees neither button nor proposal; a stock manager may', async () => {
     const { id } = await shop.released('DESK', 10);
     const issue = await shop.issued(id, [{ item: 'GLUE', batch: 'L1', quantity: 0.5 }]);

@@ -7,7 +7,6 @@ import { allOf, byId, inChunks } from '../records.js';
 import { balanceKey, closedThrough, daysBelowZero, groupKey } from '../stock/posting.js';
 import { leftSince } from '../stock/right-receipt.js';
 import { namesOf } from '../stock/names.js';
-import { isClosed } from './correcting.js';
 
 /** The field with the date of each document that can be corrected, and whether it moves goods. */
 const DOCUMENTS: Record<string, { dated: string; goods: boolean }> = {
@@ -64,13 +63,13 @@ export const showCorrection = async (ctx: Ctx & { input?: unknown; result?: unkn
   const closed = kind.goods ? await closedThrough(ctx) : await accountsClosedThrough(ctx);
   // With what goes back to its place too: goods that only went to another shelf are still in the warehouse, and a day is short by warehouse (rule 390).
   const back = moved.map((row) => ({ ...row, date: day, change: -row.moved, after: row.on_hand - row.moved }));
-  const proposed_date = document.accounting_export || (closed && day <= closed) || (await daysBelowZero(ctx, back)).length ? today : day;
+  const proposed_date = document.accounting_export || (closed && day <= closed) || (await daysBelowZero(ctx, back, false)).length ? today : day;
 
   // Rule 77 of docs/stages/03/design.md. *Correct* says it again, with what to do, and is refused where that day is closed (rule 408).
   const brings = document.kind === 'receipt' || document.movement_type === 'receipt';
   const left = kind.goods && brings && proposed_date !== day ? await leftSince(ctx, { source_object: object, source_record: id, day }) : [];
-
-  const refused = left.length > 0 && (await isClosed(ctx, day));
+  // ⛔ Not the closings of accounts, which a stock manager may not read: stock is closed at least as far (rule 87).
+  const refused = Boolean(closed && day <= closed);
 
   // On whatever shelf: the goods may have been put there since.
   const goods = [...new Set(moved.map(groupKey))];

@@ -69,15 +69,42 @@
   {
    "id": "maple_lane_mi_000022",
    "issue_number": "MI-000022",
-   "status": "posted",
+   "status": "reversed",
    "posted_at": "4 15:30:00",
    "work_order": "maple_lane_wo_000024",
    "issue_date": 4,
    "warehouse": "WORKSHOP",
    "base_unit": "H87",
+   "corrected_by": "maple_lane_mi_000024",
    "last_line_number": 1,
    "created_at": "4 15:30:00",
    "created_by": "Marcus Reyes"
+  },
+  {
+   "id": "maple_lane_mi_000023",
+   "issue_number": "MI-000023",
+   "status": "reversal",
+   "posted_at": "1 16:10:00",
+   "work_order": "maple_lane_wo_000024",
+   "issue_date": 4,
+   "warehouse": "WORKSHOP",
+   "base_unit": "H87",
+   "reverses": "maple_lane_mi_000022",
+   "last_line_number": 1,
+   "created_at": "1 16:10:00",
+   "created_by": "Dana Whitfield"
+  },
+  {
+   "id": "maple_lane_mi_000024",
+   "issue_number": "MI-000024",
+   "work_order": "maple_lane_wo_000024",
+   "issue_date": 4,
+   "warehouse": "WORKSHOP",
+   "base_unit": "H87",
+   "corrects": "maple_lane_mi_000022",
+   "last_line_number": 1,
+   "created_at": "1 16:10:00",
+   "created_by": "Dana Whitfield"
   }
  ],
  "erp_production_report": [
@@ -1949,6 +1976,36 @@
    "base_unit": "KGM",
    "created_at": "4 15:30:00",
    "created_by": "Marcus Reyes"
+  },
+  {
+   "id": "maple_lane_mi_000023_1",
+   "material_issue": "maple_lane_mi_000023",
+   "line_number": 1,
+   "material": "maple_lane_wo_000024_4",
+   "item": "GLU-CONT",
+   "batch": "CA-97",
+   "quantity": 2.4,
+   "unit": "KGM",
+   "base_units_per_unit": 1,
+   "base_quantity": 2.4,
+   "base_unit": "KGM",
+   "created_at": "1 16:10:00",
+   "created_by": "Dana Whitfield"
+  },
+  {
+   "id": "maple_lane_mi_000024_1",
+   "material_issue": "maple_lane_mi_000024",
+   "line_number": 1,
+   "material": "maple_lane_wo_000024_4",
+   "item": "GLU-CONT",
+   "batch": "CA-97",
+   "quantity": 2.4,
+   "unit": "KGM",
+   "base_units_per_unit": 1,
+   "base_quantity": 2.4,
+   "base_unit": "KGM",
+   "created_at": "1 16:10:00",
+   "created_by": "Dana Whitfield"
   }
  ],
  "erp_production_report_cost": [
@@ -2261,8 +2318,8 @@
    "item_code": "GLU-CONT",
    "warehouse": "WORKSHOP",
    "batch": "CA-97",
-   "on_hand": 9.3,
-   "usable_here": 9.3,
+   "on_hand": 11.7,
+   "usable_here": 11.7,
    "unit": "KGM",
    "batch_key": "CA-97",
    "created_at": "12 08:40:00",
@@ -3273,6 +3330,26 @@
    "posted_at": "1 15:45:00",
    "created_at": "1 15:45:00",
    "created_by": "Tom Alder"
+  },
+  {
+   "id": "maple_lane_stock_ledger_quality_54",
+   "ledger_date": 4,
+   "item": "GLU-CONT",
+   "warehouse": "WORKSHOP",
+   "batch": "CA-97",
+   "quantity": 2.4,
+   "unit": "KGM",
+   "reason": "used_in_making",
+   "source_object": "erp_material_issue",
+   "source_record": "maple_lane_mi_000023",
+   "source_line": "maple_lane_mi_000023_1",
+   "source_line_number": 1,
+   "source_document_number": "MI-000023",
+   "reverses": "maple_lane_stock_ledger_quality_47",
+   "posted_by": "Dana Whitfield",
+   "posted_at": "1 16:10:00",
+   "created_at": "1 16:10:00",
+   "created_by": "Dana Whitfield"
   }
  ],
  "erp_stock_movement_line": [
@@ -3858,8 +3935,8 @@
    "warehouse": "WORKSHOP",
    "planned_quantity": 2.4,
    "required_quantity": 2.4,
-   "issued_quantity": 2.4,
-   "used_quantity": 2.4,
+   "still_needed_quantity": 2.4,
+   "reserved_quantity": 2.4,
    "released": true,
    "created_at": "5 08:30:00",
    "created_by": "Hanna Brandt"

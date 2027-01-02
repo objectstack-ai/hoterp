@@ -85,7 +85,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect(dialog(page)).toContainText('Reversed, With a New Draft');
       const [{ corrected_by, bill_number }] = await office.rows('erp_sales_bill', { id: bill.id });
       // There is something else to say, and the draft is open behind it all the same.
-      await expect(dialog(page)).toContainText('These Lines Differ From Before: in Price, Discount, Tax Rate, or What Their Unit Holds');
+      await expect(dialog(page)).toContainText('These Lines Differ From Before, in Price, Discount or Tax Rate');
       await dialog(page).getByRole('button', { name: 'Close' }).filter({ hasText: 'Close' }).first().click();
       await expect(page).toHaveURL(new RegExp(corrected_by));
       await goTo(page, `erp_sales_bill/record/${corrected_by}/page/erp_sales_bill_print`);

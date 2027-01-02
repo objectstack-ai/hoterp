@@ -112,7 +112,7 @@ export const insertDraft = async (
 };
 
 /** Whether this day is closed for stock or for accounts. */
-export const isClosed = async (ctx: Ctx, day: string): Promise<boolean> =>
+const isClosed = async (ctx: Ctx, day: string): Promise<boolean> =>
   [await closedThrough(ctx), await accountsClosedThrough(ctx)].some((closed) => closed && day <= closed);
 
 /**

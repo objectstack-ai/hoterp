@@ -49,12 +49,15 @@ The draft has the same date. A bill to a customer that gets another date is due 
 - **Bills to customers** take price, discount and tax rate from the order, as it is confirmed now. If the price of the order was wrong, reopen the order, change it and confirm it first, and then
   correct the bill. The window names the lines that have another price than before.
 - **Suppliers' bills** keep what you typed from the paper.
-- **Units.** If the order was confirmed again and the unit of a line holds another number there now, the bill takes that number. The window names these lines too: check their quantity.
+- **Units.** If the unit of an item was changed since, a bill counts with the number that the order has. If the order was confirmed again with another number, the bill takes that one. The window names these lines with
+  both numbers, such as *1 (200 → 100)*: check their quantity.
 - **A payment** pays the same bills again when its draft is posted. Everything else that was matched with the document is open again. The window names it: match it with the new document.
 - **A delivery** keeps its goods for the order until the draft is posted, and **an issue** its materials for the work order.
 - **Counted since then.** If the goods were counted after the document, the window says so beforehand. The count may have found the mistake already. Then do not correct it a second time.
 - **Left since then.** Some of the goods of a receipt were used or delivered before it was corrected, and nothing else of them was there. If the draft has today's date, what left gets another cost. Before you post it, set its
-  date to the **Right Date** that the window names. If that day is closed, ask an accounts manager to put the cost right with a [cost entry](./erp_money_costs.md).
+  date to the **Right Date** that the window names. If that day is closed, the receipt is not corrected: see below.
+- **Shelves** come along. If the goods lie on another shelf by now, *Correct* is refused and says where they are: move them back first.
+- **Approval.** Where documents need one, the draft needs one of its own, though the first document had been approved.
 - **Attachments**, and fields that your company added itself, do not come along. Add them to the draft again.
 - **Costs added later** do not come along. The window names the cost entries: reverse them, and enter them again for the new receipt.
 
@@ -66,6 +69,7 @@ The draft has the same date. A bill to a customer that gets another date is due 
 |---|---|
 | **Not enough … in …** | Goods of a receipt have left already. Enter only the difference, as a receipt or an issue of its own. |
 | **Line … carries out a decision on …** | Reverse the document, and decide anew on the hold. |
+| **… came with … on …, when nothing else of it was there, and some has left since.** | The day of the receipt is closed, so what left would lose its cost. If the cost is wrong, correct the price on the order and confirm it again. Without an order or a price, enter a [cost entry](./erp_money_costs.md) of the kind **Set Cost**, or wait for the supplier's bill. If the quantity is wrong, enter the difference as a receipt or an issue of its own. |
 | **These orders are closed: …** | Reopen the order and confirm it. Then correct the document. |
 | **Goods of … are billed on …** | The supplier's bill for these goods comes first: reverse it, correct the movement, and enter the bill again. |
 | **… when the first document was posted, the unit of … held …** | This one comes on **Post**: somebody has changed the unit since. Open the line, check the quantity, and save it. |

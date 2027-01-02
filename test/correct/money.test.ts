@@ -268,15 +268,48 @@ describe('Correct, on bills, credits and payments', () => {
     it('a bill takes the number that the order line has now, and the answer names the line', async () => {
       const { bill } = await billedThenOther((order) => office.bill(order));
       const { draft, lines, said } = await office.corrected(SALES, bill);
-      expect(said.other_prices).toBe('1');
+      expect([said.other_prices, said.other_units]).toEqual([undefined, '1 (200 → 100)']);
       expect(lines.map(({ quantity, unit, base_units_per_unit, base_quantity, price }) => [quantity, unit, base_units_per_unit, base_quantity, price].map(String))).toEqual([['1', 'XBX', '100', '100', '40']]);
       await office.posted(draft as Bill);
+    });
+
+    it('EX-07-289: where only the item has another number, the draft counts as the order line does', async () => {
+      const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 2, unit: 'XBX', price: 20 }] });
+      await office.receive('MAIN', [{ item: 'SCREW', quantity: 400 }]);
+      expect(await office.tried('sales', { with: 'NORTH', lines: [{ for: order.lines[0], quantity: 2, unit: 'XBX' }] })).toMatchObject({ ok: true });
+      const [bill] = await office.made(office.bill(order));
+      await office.posted(bill);
+      await office.unitHolds('SCREW', 'XBX', 100);
+      const { draft, lines, said } = await office.corrected(SALES, bill);
+      expect([said.other_prices, said.other_units]).toEqual([undefined, undefined]);
+      expect([Number(lines[0].quantity), lines[0].unit, (await office.sums(draft as Bill))[0]]).toEqual([2, 'XBX', 40]);
+      await office.posted(draft as Bill);
+      const [line] = await office.rows(`${SALES}_line`, { sales_bill: draft.id });
+      const [ordered] = await office.rows('erp_sales_order_line', { id: order.lines[0] });
+      expect([line.base_quantity, ordered.base_quantity, ordered.to_bill_quantity ?? 0].map(Number)).toEqual([400, 400, 0]);
+    });
+
+    it('is refused at Post, with both numbers, when the order is confirmed with another one in between', async () => {
+      const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 4, unit: 'XBX', price: 40 }] });
+      await office.receive('MAIN', [{ item: 'SCREW', quantity: 2000 }]);
+      expect(await office.tried('sales', { with: 'NORTH', lines: [{ for: order.lines[0], quantity: 1, unit: 'XBX' }] })).toMatchObject({ ok: true });
+      const [bill] = await office.made(office.bill(order));
+      await office.posted(bill);
+      const { draft } = await office.corrected(SALES, bill);
+      await office.did('sales', 'reopen', order);
+      await office.unitHolds('SCREW', 'XBX', 100);
+      for (const unit of ['H87', 'XBX']) await office.editOrderLine('sales', order.lines[0], { unit });
+      await office.editOrderLine('sales', order.lines[0], { price: 40 });
+      await office.did('sales', 'confirm', order);
+      const refused = await office.call('accounts', 'POST', `/actions/${SALES}/erp_post_sales_bill/${draft.id}`, { params: {} });
+      expect(refused).toMatchObject({ ok: false, status: 409 });
+      expect(refused.message).toMatch(/200.*100/);
     });
 
     it('so does what was settled outside, which keeps its amount', async () => {
       const { bill } = await billedThenOther((order) => office.settle(order.lines), 'accountsManager');
       const { draft, lines, said } = await office.corrected(SALES, bill);
-      expect([said.other_prices, Number(lines[0].base_quantity), Number(lines[0].amount)]).toEqual(['1', 100, 40]);
+      expect([said.other_prices, said.other_units, Number(lines[0].base_quantity), Number(lines[0].amount)]).toEqual([undefined, '1 (200 → 100)', 100, 40]);
       await office.posted(draft as Bill, 'accountsManager');
     });
 
