@@ -47,6 +47,17 @@ it('a quantity is shown without zeros at its end', () => {
   expect(quantities.filter(([, scale]) => scale !== undefined)).toEqual([]);
 });
 
+// Without one the platform stops the script after 250 ms, which a busy machine needs for a small one, and the person gets a server error (#1013).
+it('every hook, action and job with a script says how long it may take', () => {
+  type Scripted = { name?: string; handler?: unknown; body?: { timeoutMs?: number }; timeoutMs?: number };
+  const actions = [...(config.actions ?? []), ...config.objects!.flatMap((object) => object.actions ?? [])];
+  for (const [kind, all] of Object.entries({ hooks: config.hooks, actions, jobs: config.jobs })) {
+    const scripted = (all as Scripted[]).filter(({ handler, body }) => handler || body);
+    expect(scripted.length, kind).toBeGreaterThan(5);
+    expect(scripted.filter(({ timeoutMs, body }) => !(timeoutMs ?? body?.timeoutMs)).map(({ name }) => name), kind).toEqual([]);
+  }
+});
+
 // Without one the page of a record is titled with a piece of its id.
 it('every record has a name', () => {
   expect(config.objects!.filter(({ nameField }) => !nameField).map(({ name }) => name)).toEqual([]);

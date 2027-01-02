@@ -13,6 +13,7 @@ const document = {
   refusals: refusals('BLANKET_JUST_CHANGED', 'BLANKET_WAS_CONFIRMED', 'BLANKET_KEEPS_PARTY', 'CURRENCY_MISSING'),
   runAs: 'system' as const, // the status is read-only for a person
   capabilities: ['api.read' as const, 'api.write' as const],
+  timeoutMs: 30_000,
 };
 const lines = {
   events: SAVES,
