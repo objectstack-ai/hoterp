@@ -2015,10 +2015,11 @@ before, and the 3 of the second return are all of them: 30.00. With the 3 bought
 
 ### EX-04-184 A return to the supplier that is reversed later (4C)
 
-On T−5 5 DESK are received for a purchase order at 10.00, and on T−4 2 more for another one, at 10.00 too. An order for 10 DESK, DESK 1 by hand, for which nothing is
-reserved, is released on T−4 and reports 5 on T−3. Nothing has minutes, and the job does not run. On T−2, in this order, 8 DESK are scrapped
-and the 2 of the second receipt go back to the supplier by a return that names it. On T that return is reversed, and 3 DESK are bought at
-40.00. Then the job runs for the first time.
+On T−5 5 DESK are received for a purchase order at 10.00, and on T−4 2 more for another one, at 10.00 too. An order for
+10 DESK, DESK 1 by hand, for which nothing is reserved, is released on T−4 and reports 5 on T−3. Nothing has minutes,
+and the job does not run. On T−2, in this order, 8 DESK are scrapped and the 2 of the second receipt go back to the
+supplier by a return that names it. On T that return is reversed, and 3 DESK are bought at 40.00. Then the job runs for
+the first time.
 
 **Answer.** *Material* is 400.00, and not 280.00.
 

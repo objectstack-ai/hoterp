@@ -633,8 +633,8 @@ Rule 324.
 
 ### EX-07-189 A line that names none comes back
 
-BA agrees DESK at 90.00, and 100 are left. A draft order of NORTH has a line of 5 DESK that names BA. *From Blanket Order* is emptied; the price is
-then 120.00. The line is deleted, and the owner restores it. Then BA is chosen on it.
+BA agrees DESK at 90.00, and 100 are left. A draft order of NORTH has a line of 5 DESK that names BA. *From Blanket
+Order* is emptied; the price is then 120.00. The line is deleted, and the owner restores it. Then BA is chosen on it.
 
 **Answer.** The line comes back naming none, at 120.00. Once BA is chosen it is 90.00.
 
@@ -1966,8 +1966,8 @@ Rule 385.
 DESK: 5 –, 4 on A1 and 6 on B1, received on T−5. On T−2 3 of those not on a shelf are handed out and not entered. On T−1 4 are counted on A1, and
 the count is posted. On T the paper is entered: an issue of 3 from B1, dated T−2.
 
-**Answer.** Posted: B1 3. –, A1 and B1 are all marked to be counted again, – for its stock, although the paper wrote it only as the lock. One count finds
-2 – and 6 on B1 and puts it right: MAIN has 12.
+**Answer.** Posted: B1 3. –, A1 and B1 are all marked to be counted again, – for its stock, although the paper wrote it
+only as the lock. One count finds 2 – and 6 on B1 and puts it right: MAIN has 12.
 
 Rule 388.
 
@@ -1982,23 +1982,26 @@ Rule 341 of part 7C, as part 7E changes it.
 
 ### EX-07-202 An old sheet after the goods were put away
 
-10 DESK –. A count of MAIN is loaded and has the line DESK –. 6 are put on A1. Then 10 are counted on the line. *Work Out Differences*; Post;
-Post with *Post anyway*. In a second case the 10 are counted before the 6 are put on A1, and Post follows.
+10 DESK –. A count of MAIN is loaded and has the line DESK –. 6 are put on A1. Then 10 are counted on the line. *Work
+Out Differences*; Post; Post with *Post anyway*. In a second case the 10 are counted before the 6 are put on A1, and
+Post follows. In a third they are entered after it, and *counted at* is set to before it.
 
-**Answer.** *Work Out Differences* writes 4 and +6 on the line, names it and posts nothing. Post is refused: DESK without a shelf, 10 counted, 4 in
-the system, and 6 on A1 that this count has not counted. With the tick it is posted: – 10, A1 6, so MAIN has 16. In the second case nothing is asked
-and no ledger row is written: – 4, A1 6.
+**Answer.** *Work Out Differences* writes 4 and +6 on the line, names it and posts nothing. Post is refused: DESK
+without a shelf, 10 counted, 4 in the system, and 6 on A1 that this count has not counted. With the tick it is posted: –
+10, A1 6, so MAIN has 16. In the second and the third case nothing is asked and no ledger row is written: – 4, A1 6.
 
 Rules 20, 21, 393.
 
 ### EX-07-203 Found on the floor, missing on the floor
 
-DESK: 4 – and 6 on A1. BOARD: 8 – and 2 on A2. GLUE: 3 of G1 on A2. A count has DESK – with 5, BOARD – with 7 and GLUE of G1 – with 2. Post,
-then Post with *Post anyway*. In a second case the count also has DESK on A1 with 6 and GLUE of G1 on A2 with 1, and Post is pressed without the tick.
+DESK: 4 – and 6 on A1. BOARD: 8 – and 2 on A2. GLUE: 3 of G1 on A2. A count has DESK – with 5, BOARD – with 7 and GLUE
+of G1 – with 2. Post, then Post with *Post anyway*. In a second case the count also has DESK on A1 with 6 and GLUE of G1
+on A2 with 1, and Post is pressed without the tick.
 
-**Answer.** Refused, naming DESK (5 counted, 4 in the system, 6 on A1) and GLUE of G1 (2 counted, 0 in the system, 3 on A2). BOARD is not named,
-because fewer were counted than the system held. With the tick: DESK – 5, BOARD – 7, GLUE of G1 – 2 and A2 3, and the count keeps that it was
-posted anyway. In the second case nothing is asked: DESK – 5 and A1 6, BOARD – 7, GLUE of G1 – 2 and A2 1.
+**Answer.** Refused, naming DESK (5 counted, 4 in the system, 6 on A1) and GLUE of G1 (2 counted, 0 in the system, 3 on
+A2). BOARD is not named, because fewer were counted than the system held. With the tick: DESK – 5, BOARD – 7, GLUE of G1
+– 2 and A2 3, and the count keeps that it was posted anyway. In the second case nothing is asked: DESK – 5 and A1 6,
+BOARD – 7, GLUE of G1 – 2 and A2 1.
 
 Rule 393.
 
@@ -2006,18 +2009,19 @@ Rule 393.
 
 As EX-07-153, first case, but the line DESK – is left empty. Post. Then 0 is entered on that line, and Post.
 
-**Answer.** Refused, naming A1 (6 counted, 0 in the system) and B1 (4 counted, 0 in the system), each with the 10 that the system held not on a
-shelf. After the 0 it is posted without the tick: A1 6, B1 4, – 0.
+**Answer.** Refused, naming A1 (6 counted, 0 in the system) and B1 (4 counted, 0 in the system), each with the 10 that
+the system held not on a shelf. After the 0 it is posted without the tick: A1 6, B1 4, – 0.
 
 Rules 392, 393.
 
 ### EX-07-205 Put on a shelf, and no transfer entered
 
-10 DESK –. They are carried to A1 and nothing is entered. A count for the shelf A gets the line DESK on A1 with 10. Post. A transfer of 10 to A1 is
-posted, and Post again. Then the line is emptied and counted again with 10, and Post.
+10 DESK –. They are carried to A1 and nothing is entered. A count for the shelf A gets the line DESK on A1 with 10.
+Post. A transfer of 10 to A1 is posted, and Post again. Then the line is emptied and counted again with 10, and Post.
 
-**Answer.** Refused twice, each time with 10 counted on A1, 0 in the system there and 10 not on a shelf: the second time too, because that is what
-the system held when the line was counted. After the new counting nothing is asked and no ledger row is written: A1 10, – 0.
+**Answer.** Refused twice, each time with 10 counted on A1, 0 in the system there and 10 not on a shelf: the second time
+too, because that is what the system held when the line was counted. After the new counting nothing is asked and no
+ledger row is written: A1 10, – 0.
 
 Rules 20, 393.
 
@@ -2168,8 +2172,8 @@ Rule 408.
 Stock is closed through T−45, accounts through T−46. The next day comes. Then stock is closed through T−1. Both settings of rule
 411 are emptied.
 
-**Answer.** On T the accounts manager sees the line on the *Accounts Overview*, the stock manager sees none on the *Stock Overview*. On T+1 both do. After the closing the stock manager does
-not. With them empty nobody does.
+**Answer.** On T the accounts manager sees the line on the *Accounts Overview*, the stock manager sees none on the
+*Stock Overview*. On T+1 both do. After the closing the stock manager does not. With them empty nobody does.
 
 Rule 411.
 

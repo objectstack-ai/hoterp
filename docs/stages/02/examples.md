@@ -1745,11 +1745,13 @@ Rule 46.
 
 ### EX-02-158 A draft for an order that was closed
 
-MAIN has 10 DESK. Order A for 6 is confirmed, *Deliver* makes a draft of 6, and A is closed. Order B for 10 reserves *by hand* and is confirmed;
-nothing is reserved for it. *Request what is missing* and *Deliver* are pressed on B. In a second case A is reopened before the two are pressed,
-and not confirmed. In a third A is cancelled instead of closed.
+MAIN has 10 DESK. Order A for 6 is confirmed, *Deliver* makes a draft of 6, and A is closed. Order B for 10 reserves *by
+hand* and is confirmed; nothing is reserved for it. *Request what is missing* and *Deliver* are pressed on B. In a
+second case A is reopened before the two are pressed, and not confirmed. In a third A is cancelled instead of closed. In
+a fourth, as the first, the draft of 6 also has a line of 3 for order C of the same customer, which is confirmed,
+reserves *by hand* and has nothing reserved.
 
-**Answer.** In the first and the third case nothing is missing, no request is made, and the draft for B has 10. In the second 6 DESK are
-requested, and the draft for B has 4.
+**Answer.** In the first and the third case nothing is missing, no request is made, and the draft for B has 10. In the
+second 6 DESK are requested, and the draft for B has 4. In the fourth 3 are requested, and the draft for B has 7.
 
 Rules 32, 36, 49.
