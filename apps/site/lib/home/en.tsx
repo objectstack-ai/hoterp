@@ -12,7 +12,7 @@ export const en = {
 
   title: <>From the order to the payment, in one system.</>,
   intro: 'HotERP is an open-source ERP for small manufacturers and traders: buying, stock, production, quality, delivery and bills, all in one place, on your own server.',
-  /** While the README has its notice. The banner on every page says that this is a preview version, so this line only adds what that means and leads to the state of each part. */
+  /** While the README has its notice. The mark beside the logo says that this is a preview version, so this line only adds what that means and leads to the state of each part. */
   notice: notice && { short: 'Until its final acceptance nobody promises that your data survives an update.', more: 'What is finished, and what is not', full: notice },
   run: 'Run it on your computer',
   manual: 'Read the manual',
