@@ -87,7 +87,7 @@ describe('random approvals', () => {
         if (step.do === 'save settings') expect(model.approval.settings()).toEqual({ ownToo: step.ownToo });
         for (const id of model.approval.documents()) {
           const isMade = 'id' in step && step.id === id && answer.ok && (step.do === 'approve' || answer.byPressing);
-          // What did not count at a press is gone.
+          // What did not count at a press is gone, or stays as it was.
           if (!isMade && model.approval.kept(id).isGone) expect(isOwn(model, id)).toBeUndefined();
           else if (!isMade) expect(isOwn(model, id), JSON.stringify([seed, step, id])).toBe(was.get(id));
           else if (answer.byPressing) expect(isOwn(model, id)).toBe(model.approval.settings().ownToo);
@@ -98,38 +98,46 @@ describe('random approvals', () => {
     }
   });
 
-  it('an approval that does not count at a press is gone once the press goes through, and one that counts stays', () => {
+  it('an approval that does not count at a press never counts again once the press goes through, and its name stays only where the document has gone on', () => {
     const seen = new Set<string>();
     for (const seed of SEEDS) {
       const people = new Map<string, Colleague>();
+      /** Documents that have gone on since their approval was given. */
+      const gone = new Set<string>();
       let was: { counts: boolean; kept: ReturnType<Model['approval']['kept']>; approval: string | null } | null = null;
       retell(seed, (model, step, answer) => {
         if (step.do === 'save colleague') people.set(step.colleague.who, step.colleague);
+        const isOn = isButton(step) && 'id' in step && answer.ok && !answer.asked;
+        const hadGoneOn = 'id' in step && gone.has(step.id);
+        if (isOn) gone.add(step.id);
+        if (step.do === 'approve' && answer.ok) gone.delete(step.id);
         if (!was || !('id' in step) || !model.approval.documents().includes(step.id)) return;
         const [now, { approval }, told] = [model.approval.kept(step.id), model.approval.of(step.id), JSON.stringify([seed, step, answer])];
         if (!answer.ok) return expect([now, approval], told).toEqual([was.kept, was.approval]);
         if (answer.byPressing) expect(now.approved, told).toMatchObject({ by: step.who, byPressing: true });
-        else expect(now.approved, told).toEqual(was.counts ? was.kept.approved : null);
+        else expect(now.approved, told).toEqual(was.counts ? was.kept.approved : isOn && hadGoneOn ? { ...was.kept.approved, isSpent: true } : null);
         if (was.counts) return;
         if (answer.asked) expect(approval, told).toBe('pending');
+        else if (hadGoneOn) expect(approval, told).toBe(was.approval);
         else expect([null, 'rejected', 'withdrawn'], told).toContain(approval);
-        seen.add(answer.asked ? 'asked again' : answer.byPressing ? 'approved anew' : 'went on');
+        seen.add(answer.asked ? 'asked again' : `${answer.byPressing ? 'approved anew' : 'went on'}${hadGoneOn ? ', the name stays' : ''}`);
+        if (was.kept.approved!.isSpent) seen.add(answer.asked ? 'asked after that' : 'went on after that');
       }, (model, step) => {
         was = null;
         if (!isButton(step) || !('id' in step) || !model.approval.documents().includes(step.id)) return;
         const kept = model.approval.kept(step.id);
         if (!kept.approved) return;
         // Rule 345 once more, from what the page and the settings say.
-        const { by, byPressing, ownToo } = kept.approved;
+        const { by, byPressing, ownToo, isSpent } = kept.approved;
         const { writers, requests, approval } = model.approval.of(step.id);
         const { active = true, approver = false, administrator = false } = people.get(by)!;
         const wrote = writers.includes(by);
         const request = byPressing ? undefined : requests.filter(({ outcome }) => outcome === 'approved').at(-1);
         const isMoved = request?.handedOnBy.some((who) => who === request.askedBy || writers.includes(who)) ?? false;
-        was = { kept, approval, counts: active && !isMoved && (wrote ? approver && ownToo! : approver || administrator) };
+        was = { kept, approval, counts: !isSpent && active && !isMoved && (wrote ? approver && ownToo! : approver || administrator) };
       });
     }
-    expect([...seen].sort()).toEqual(['approved anew', 'asked again', 'went on']);
+    expect([...seen].sort()).toEqual(expect.arrayContaining(['approved anew', 'asked again', 'went on', 'went on, the name stays', 'went on after that']));
   });
 
   it('are the same for the same seed', () => expect(approvalStory({ seed: 5 })).toEqual(approvalStory({ seed: 5 })));
@@ -182,6 +190,12 @@ describe('the checks notice', () => {
     spoilt(waits, (one) => one.requests.push(one.requests.at(-1)!)).toBeGreaterThan(0);
     spoilt(({ approved }) => approved !== null && !approved.byPressing, (one) => Object.assign(one.approved!, { version: { ...one.approved!.version, lines: [] } })).toBeGreaterThan(0);
     spoilt(({ approved }) => approved !== null, (one) => (one.isGone = true)).toBeGreaterThan(0);
+    spoilt(({ approved, approval }) => approved !== null && approval !== 'pending', (one) => {
+      one.approval = 'pending';
+      one.requests.push({ ...one.requests.at(-1)!, version: one.approved!.version, outcome: 'pending', by: null });
+      one.status = 'draft';
+      one.approved!.isSpent = true;
+    }).toBe(1);
     spoilt(({ approved }) => approved !== null && !approved.byPressing, (one) => (one.approved = null)).toBeGreaterThan(0);
     spoilt(({ approval, approved }) => approval === 'approved' && approved !== null, (one) => Object.assign(one, { approved: null, isGone: true })).toBeGreaterThan(0);
     spoilt(({ approved }) => approved !== null && !approved.byPressing, (one) => (one.approved!.ownToo = !one.approved!.ownToo)).toBeGreaterThan(0);

@@ -1168,7 +1168,7 @@ describe('an administrator who wrote it or asked for it', () => {
 });
 
 /** Rule 345: "the document then has no approval, an older one included". */
-describe('an approval that does not count at a press is gone', () => {
+describe('an approval that does not count at a press never counts again', () => {
   const BOTH = asks('BOSS', 'CARA');
   /** BEN's order for 20 DESK. Above 1,000.00 BOSS and CARA are asked, and ANNA presses. */
   const begins = () => {
@@ -1189,6 +1189,11 @@ describe('an approval that does not count at a press is gone', () => {
   const hasNone = (approval: string | null) => {
     expect(state('P')).toMatchObject({ approvedBy: null, byPressing: false, approval });
     expect(model.approval.kept('P')).toMatchObject({ approved: null, isGone: true });
+  };
+  /** It is spent, and the page still says who approved. */
+  const isHistory = (by: string, approval: string | null) => {
+    has(by, approval);
+    expect(model.approval.kept('P')).toMatchObject({ approved: { by, isSpent: true }, isGone: false });
   };
   const has = (by: string, approval: string | null = 'approved') => expect(state('P')).toMatchObject({ approvedBy: by, approval });
 
@@ -1257,8 +1262,9 @@ describe('an approval that does not count at a press is gone', () => {
     reopen('P');
     edits('BOSS', 'P', { due: T(9) });
     expect(press('ANNA', 'P')).toEqual(OK);
-    hasNone(null);
+    isHistory('BOSS', 'approved');
     expect(reopened(18)).toEqual(BOTH);
+    hasNone('pending');
   });
   it('asked again and rejected: *rejected* stays when it goes on', () => {
     begins();
@@ -1270,12 +1276,52 @@ describe('an approval that does not count at a press is gone', () => {
     expect(press('ANNA', 'P')).toEqual(OK);
     hasNone('rejected');
   });
-  it('an approval by pressing goes too', () => {
+  it.each([['asked for', 'approved'], ['by pressing', null]] as const)('approved, gone on, reopened, and whoever approved changes a note: %s', (how, answer) => {
+    begins();
+    if (how === 'asked for') {
+      isApproved();
+      expect(press('ANNA', 'P')).toEqual(OK);
+    } else expect(press('BOSS', 'P')).toEqual(pressed('BOSS', '2000'));
+    reopen('P');
+    edits('BOSS', 'P', { due: T(9) });
+    expect(press('ANNA', 'P')).toEqual(OK);
+    isHistory('BOSS', answer);
+    // Lowered it goes on and the name stays, and raised again, within the 20 of then, it asks.
+    expect(reopened(12)).toEqual(OK);
+    isHistory('BOSS', answer);
+    expect(reopened(18)).toEqual(BOTH);
+    hasNone('pending');
+    expect(stops('ANNA')).toEqual(OK);
+    hasNone('withdrawn');
+  });
+  it('an approver presses on one whose approval is history: the name is theirs, and the answer stays', () => {
+    begins();
+    isApproved();
+    quantity(15);
+    expect(press('ANNA', 'P')).toEqual(OK);
+    reopen('P');
+    edits('BOSS', 'P', { quantity: 18 });
+    expect(press('CARA', 'P')).toEqual(pressed('CARA', '1800'));
+    has('CARA', 'approved');
+    expect(model.approval.kept('P').approved).toMatchObject({ byPressing: true, isSpent: false });
+  });
+  it('a press that is refused leaves it as it was, also after it has gone on', () => {
+    begins();
+    isApproved();
+    expect(press('ANNA', 'P')).toEqual(OK);
+    reopen('P');
+    edits('BOSS', 'P', { quantity: 25 });
+    colleague('CARA', { approver: true, active: false });
+    expect(press('ANNA', 'P')).toEqual(refusedBy(345));
+    has('BOSS');
+    expect(model.approval.kept('P').approved).toMatchObject({ isSpent: false });
+  });
+  it('an approval by pressing stays too, and does not count when the position is given back', () => {
     begins();
     expect(press('BOSS', 'P')).toEqual(pressed('BOSS', '2000'));
     colleague('BOSS', {});
     expect(reopened(5)).toEqual(OK);
-    hasNone(null);
+    isHistory('BOSS', null);
     colleague('BOSS');
     expect(reopened(20)).toEqual(BOTH);
   });
