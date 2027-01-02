@@ -33,8 +33,9 @@ const references = (config.objects as Row[]).flatMap(({ name: object, fields }) 
 const OPENS = [
   ['erp_inspection_plan'], ['erp_bill_of_materials_operation', 'erp_bill_of_materials'], ['erp_sales_order', 'erp_sales_order_line', 'erp_purchase_order', 'erp_purchase_order_line'], ['erp_supplier'], ['erp_hold'], ['erp_production_report'],
   ['erp_work_order', 'erp_work_order_material', 'erp_work_order_operation'], ['erp_stock_movement_line'], ['erp_stock_ledger'], ['erp_stock_count_line', 'erp_stock_count'], ['erp_customer'], ['erp_work_center'],
-  ['erp_purchase_receipt', 'erp_purchase_receipt_line'], ['erp_purchase_bill_line'], ['erp_check'],
+  ['erp_purchase_receipt', 'erp_purchase_receipt_line'], ['erp_purchase_bill_line'],
   ['erp_blanket_sales_order', 'erp_blanket_sales_order_line', 'erp_blanket_purchase_order', 'erp_blanket_purchase_order_line'],
+  ['erp_check'],
 ];
 /** What somebody who holds these sets may do with each of these fields. Of the sets that name a field, the one that allows the most decides, and those that say nothing of it do not count. */
 const seenWith = (held: Row[]) => {
